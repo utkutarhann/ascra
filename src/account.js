@@ -11,6 +11,10 @@ const identify = $('#identify'),
   field = $('#identity'),
   code = $('#otp')
 const messages = {
+  googleAge: t(
+    'Google ile devam etmek için önce yaşını onayla.',
+    'Confirm your age before continuing with Google.',
+  ),
   invalid: t(
     'Bilgilerini kontrol et. Telefon için 5 ile başlayan 10 hane gir.',
     'Check your details. For a Turkish mobile number enter 10 digits starting with 5.',
@@ -242,17 +246,15 @@ async function send(data) {
   field.value = ''
   code.focus()
 }
+$('#age').addEventListener('change', (event) => {
+  if (event.target.checked && error.textContent === messages.googleAge) announce('')
+})
 $('#google-button').onclick = () =>
   run(async () => {
     if (!config.google) return
     const adult = $('#age').checked
     if (!adult) {
-      announce(
-        t(
-          'Google ile devam etmek için önce yaşını onayla.',
-          'Confirm your age before continuing with Google.',
-        ),
-      )
+      announce(messages.googleAge)
       $('#age').focus()
       return
     }

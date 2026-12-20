@@ -6,7 +6,7 @@ Kayıt denemesi, ilk hafta planı, antrenman günlüğü ve günlük kalori tahm
 
 ## Önce bunları dene
 
-1. **Kayıt ol** ekranında örnek Türkiye numarasıyla test kodu al ve doğrula. Gerçek mesaj gönderilmez. Kayıt sırasında soldaki illüstrasyonu değiştir. Form korunur.
+1. **Kayıt ol** ekranında yaş onayını ver. **Google ile devam et** seçeneğini kullanıp izin verilen test hesabını seç. İlk onay Supabase’de hesap oluşturabilir. Kodla giriş ayrı demo modunda örnek numarayla denenebilir. Gerçek SMS gönderilmez.
 2. **Profilim** bölümünde örnek yaş, boy, kilo ve cinsiyet bilgisi gir veya alanları boş geç. Kalori tahmini için bir hedef ve günlük hareket düzeyi seçip tahmini aç.
 3. **Planı uygula** adımından önce ev veya salon, deneyim, haftalık günler ve seans süresini değiştir. Takvimde antrenman gününe dokunup hareketleri incele.
 4. **Planını bu cihazda sakla** ile parola seç. Günlüğü yeniden açtığında kurulum tekrarlanmaz. Şifreli yedek al. Kalıcı kayıt seçmezsen sayfayı yenilemek geçici verileri siler.
@@ -38,7 +38,7 @@ Durumlar her satırdaki uçtan uca kabul koşuluna göre verilmiştir. Örneğin
 | F6 · Haftalık değerlendirme | Kısmi | Altı haftalık grafik, kas grubu başına setler ve geçen haftayla karşılaştırma. Daha hafif yedi gün için kabul, reddetme ve geri alma. | Otomatik pazar özeti ve daha kapsamlı program güncelleme. Fotoğraf değişimleri yalnızca izin varsa. |
 | F7 · Vücut bilgileri | Kısmi | Kilo, bel, göğüs, kalça ölçümleri, tarihçe, düzeltme, silme ve ilk ölçüme göre fark. | HealthKit okuma/yazma izinleri, mükerrer ölçüm engeli ve gerçek cihazda izin iptali. |
 | F8 · Hatırlatıcılar | Kısmi | iOS’ta günlük yerel antrenman bildirimi kurma ve kapatma kodu. | Gerçek cihazda izin, sessiz saatler, seçilen günler, saat dilimi ve ölçüm bildirimleri. |
-| F9 · Hesap ve güvenlik | Kısmi | Web’de +90 SMS ve e-posta OTP denemesi. Google için sunucu bağlantısı ve dönüş akışı kodlandı. iOS’ta isteğe bağlı Supabase istemcisi ve Keychain kodu. Yerel profil, TR/ENG, şifreli kayıt ve günlük silme. | Canlı teslimat, Google OAuth sağlayıcısı ve iOS istemcisi, Apple girişi, hesap birleştirme, sağlayıcı düzeyinde kötüye kullanım önlemleri, uygulamadan sunucu hesabını silme. |
+| F9 · Hesap ve güvenlik | Kısmi | Web’de Google test modunda etkin. Supabase’den Google’a yönlendirme doğrulandı. +90 SMS ve e-posta kodu demo modunda. iOS’ta isteğe bağlı Supabase istemcisi ve Keychain kodu. Yerel profil, TR/ENG, şifreli kayıt ve günlük silme. | Test hesabıyla Google onayı ve uygulamaya dönüş, canlı kod teslimatı, iOS Google ve Apple girişi, hesap birleştirme, kötüye kullanım önlemleri, uygulamadan sunucu hesabını silme. |
 | F10 · Abonelik | Bekliyor | Web’de plan karşılaştırması. Ödeme yapılmıyor. | Ürün ve ücret onayı sonrası StoreKit 2, satın almayı geri yükleme, deneme süresi ve iptal testi. |
 | F11 · Yardım | Kısmi | Dil başına 24 soru, destek taslağı, uygulama içi yardım. | Destek kutusu, teslimat kontrolü, gizlilik metinleri, KVKK incelemesi ve canlı bağlantılar. |
 | Ek · Kalori tahmini | Önizlemede | İsteğe bağlı koruma ve hedef aralığı, formül açıklaması ve yeni kilo ile güncelleme. | Diyetisyen incelemesi ve farklı kullanıcı profilleriyle doğrulama. Öğün kaydı, barkod ve besin veritabanı kapsam dışı kalan ayrı işler. |
