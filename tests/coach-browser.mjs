@@ -43,7 +43,7 @@ try {
   assert.match(await page.innerText('.poster'), /Spor salonu/)
   await act('library')
   await wait('.catalog-items')
-  assert.equal(await page.locator('.catalog-items button').count(), 24)
+  assert.equal(await page.locator('.catalog-items button').count(), 122)
   await check('library')
   await tap('[data-act=catalog-filter][data-filter=home]')
   assert.equal(await page.locator('.catalog-items button').count(), 12)

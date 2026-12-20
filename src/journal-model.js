@@ -1,4 +1,5 @@
-import { lastSession, approved, setCount, routineFor } from './training.js'
+import { extras, extra, personal, tracking, groups, tracks, simplified, cleanName } from './gym.js'
+import { lastSession, approved, setCount, routineFor, upgrade } from './training.js'
 // Civil dates in the device timezone. Date arithmetic uses UTC to avoid DST shifts.
 const pad = (n) => String(n).padStart(2, '0')
 export const today = (now = new Date()) =>
@@ -42,6 +43,40 @@ export const movements = {
   kicks: ['Geri tekme', 'Donkey kick', 'home', 'lower'],
   toe: ['Parmak ucuna yükselme', 'Calf raise', 'home', 'lower'],
 }
+export const catalogSize = Object.keys(movements).length + Object.keys(extras).length
+export const moveName = (book, id, lang) =>
+  personal(book, id)?.name || (extra(id)?.names ?? movements[id])[lang === 'tr' ? 0 : 1]
+export function gymBook(book) {
+  upgrade(book)
+  if (book.version === 2) {
+    book.version = 3
+    book.equipment = []
+  }
+}
+export const maxMoves = 30
+export const timedMinutes = (sets) => sets.reduce((n, row) => n + (row.minutes ?? 0), 0)
+export function insertMovement(b, entry, id, replace = false) {
+  const custom = personal(b, id)
+  const mode = Object.hasOwn(movements, id) ? movements[id][2] : extra(id) || custom ? 'gym' : null
+  if (entry.done || entry.mode !== mode || custom?.archived || entry.moves.some((m) => m.id === id))
+    throw Error('invalid-movement')
+  if (replace ? entry.moves[entry.focus].sets.some((x) => x.checked) : entry.moves.length >= maxMoves)
+    throw Error('invalid-movement')
+  gymBook(b)
+  const old = entry.moves[entry.focus]
+  const move = makeMovement(
+    b,
+    entry.day,
+    id,
+    entry.goal,
+    replace && tracking(b, old.id) !== 'time' ? old.sets.length : undefined,
+  )
+  if (replace) entry.moves[entry.focus] = move
+  else {
+    entry.moves.push(move)
+    entry.focus = entry.moves.length - 1
+  }
+}
 export const routines = {
   gym: {
     full: ['goblet', 'bench', 'row', 'hips', 'press'],
@@ -67,6 +102,7 @@ export function statistics(sessions, day) {
     volume: workouts.reduce((total, s) => total + volume(s), 0),
     sets: sets.length,
     reps: sets.reduce((a, b) => a + b.reps, 0),
+    minutes: timedMinutes(sets),
   }
 }
 export function previous(book, id, before) {
@@ -78,12 +114,18 @@ export function previous(book, id, before) {
 }
 export function makeMovement(book, day, id, goal = book.plan.goal, count = setCount(book.program, day)) {
   const last = previous(book, id, day)
+  if (extra(id) || personal(book, id)) gymBook(book)
+  const track = tracking(book, id)
+  if (track === 'time') return { id, sets: [{ checked: false, kg: 0, reps: 0, minutes: null, km: null }] }
   const target = goal === book.plan.goal ? approved(book, id, day) : null
   return {
     id,
     sets: Array.from({ length: count }, (_, i) => ({
       checked: false,
-      kg: target?.kg ?? (last[i] || last.at(-1))?.kg ?? (movements[id][2] === 'home' ? 0 : null),
+      kg:
+        target?.kg ??
+        (last[i] || last.at(-1))?.kg ??
+        (movements[id]?.[2] === 'home' || track === 'reps' ? 0 : null),
       reps: target?.reps ?? goal,
     })),
   }
@@ -120,11 +162,40 @@ const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 export function validate(book) {
   shape(
     book,
-    book?.version === 2
-      ? ['version', 'plan', 'sessions', 'program', 'decisions']
-      : ['version', 'plan', 'sessions'],
+    book?.version === 3
+      ? ['version', 'plan', 'sessions', 'program', 'decisions', 'equipment']
+      : book?.version === 2
+        ? ['version', 'plan', 'sessions', 'program', 'decisions']
+        : ['version', 'plan', 'sessions'],
   )
-  ensure([1, 2].includes(book.version) && Array.isArray(book.sessions) && book.sessions.length <= 6000)
+  ensure([1, 2, 3].includes(book.version) && Array.isArray(book.sessions) && book.sessions.length <= 6000)
+  const catalog = new Map()
+  if (book.version === 3) {
+    ensure(Array.isArray(book.equipment) && book.equipment.length <= 2000)
+    const names = new Set()
+    for (const item of book.equipment) {
+      shape(item, ['id', 'gear', 'name', 'group', 'track', 'note', 'archived'])
+      ensure(typeof item.id === 'string' && /^mine_[a-f0-9]{32}$/.test(item.id) && !catalog.has(item.id))
+      ensure(
+        cleanName(item.gear, 60) &&
+          item.gear &&
+          cleanName(item.name, 64) &&
+          item.name &&
+          cleanName(item.note, 180),
+      )
+      ensure(
+        typeof item.group === 'string' &&
+          Object.hasOwn(groups, item.group) &&
+          typeof item.track === 'string' &&
+          Object.hasOwn(tracks, item.track) &&
+          typeof item.archived === 'boolean',
+      )
+      const key = JSON.stringify([simplified(item.gear), simplified(item.name)])
+      ensure(!names.has(key))
+      names.add(key)
+      catalog.set(item.id, item)
+    }
+  }
   const p = book.plan
   shape(p, ['goal', 'days', 'mode', 'rest', 'routine'])
   ensure([8, 10, 12].includes(p.goal) && integer(p.days, 3, 6) && [0, 30, 60, 90, 120, 180].includes(p.rest))
@@ -152,24 +223,37 @@ export function validate(book) {
     )
     ensure(typeof s.done === 'boolean' && [8, 10, 12].includes(s.goal) && integer(s.until, 0, 4102444800000))
     ensure(
-      Array.isArray(s.moves) && integer(s.moves.length, 1, 12) && integer(s.focus, 0, s.moves.length - 1),
+      Array.isArray(s.moves) &&
+        integer(s.moves.length, 1, book.version === 3 ? maxMoves : 12) &&
+        integer(s.focus, 0, s.moves.length - 1),
     )
     const ids = new Set()
     for (const m of s.moves) {
       shape(m, ['id', 'sets'])
+      ensure(typeof m.id === 'string' && !ids.has(m.id))
+      const added = extra(m.id) || catalog.get(m.id)
       ensure(
-        typeof m.id === 'string' &&
-          Object.hasOwn(movements, m.id) &&
-          movements[m.id][2] === s.mode &&
-          !ids.has(m.id),
+        added
+          ? book.version === 3 && s.mode === 'gym'
+          : Object.hasOwn(movements, m.id) && movements[m.id][2] === s.mode,
       )
       ids.add(m.id)
       ensure(Array.isArray(m.sets) && integer(m.sets.length, 1, 8))
       for (const l of m.sets) {
+        if (added?.track === 'time') {
+          shape(l, ['checked', 'kg', 'reps', 'minutes', 'km'])
+          ensure(typeof l.checked === 'boolean' && l.kg === 0 && l.reps === 0)
+          ensure((l.minutes === null && !l.checked) || integer(l.minutes, 1, 600))
+          ensure(
+            l.km === null ||
+              (typeof l.km === 'number' && l.km >= 0 && l.km <= 500 && Number(l.km.toFixed(2)) === l.km),
+          )
+          continue
+        }
         shape(l, ['checked', 'kg', 'reps'])
         ensure(typeof l.checked === 'boolean' && integer(l.reps, 1, 100))
         ensure(
-          s.mode === 'home'
+          s.mode === 'home' || added?.track === 'reps'
             ? l.kg === 0
             : (l.kg === null && !l.checked) || (typeof l.kg === 'number' && integer(l.kg * 4, 0, 2000)),
         )
@@ -177,7 +261,7 @@ export function validate(book) {
     }
     ensure(!s.done || completedSets(s).length > 0)
   }
-  if (book.version === 2) {
+  if (book.version >= 2) {
     const v = book.program
     if (v !== null) {
       shape(v, ['start', 'slots', 'level'])
@@ -207,6 +291,8 @@ export function exportCSV(book, lang) {
       ? ['Tarih', 'Hareket', 'Set', 'kg', 'Tekrar', 'Durum']
       : ['Date', 'Exercise', 'Set', 'kg', 'Reps', 'Status'],
   ]
+  if (book.version === 3)
+    rows[0].push(...(lang === 'tr' ? ['Alet', 'Dakika', 'km'] : ['Equipment', 'Minutes', 'km']))
   const sorted = [...book.sessions].sort((a, b) => a.day.localeCompare(b.day))
   for (const s of sorted) {
     const status = s.done
@@ -221,13 +307,25 @@ export function exportCSV(book, lang) {
         if (l.checked)
           rows.push([
             s.day,
-            movements[m.id][lang === 'tr' ? 0 : 1],
+            moveName(book, m.id, lang),
             i + 1,
-            s.mode === 'gym' ? l.kg : '',
-            l.reps,
+            s.mode === 'gym' && tracking(book, m.id) === 'load' ? l.kg : '',
+            l.minutes ? '' : l.reps,
             status,
+            ...(book.version === 3
+              ? [
+                  personal(book, m.id)?.gear ?? extra(m.id)?.gear[lang === 'tr' ? 0 : 1] ?? '',
+                  l.minutes ?? '',
+                  l.km ?? '',
+                ]
+              : []),
           ])
       })
   }
-  return '\ufeff' + rows.map((row) => row.join(',')).join('\r\n') + '\r\n'
+  const cell = (value) => {
+    let str = String(value)
+    if (/^[=+@-]/.test(str)) str = "'" + str
+    return /[",\r\n]/.test(str) ? '"' + str.replaceAll('"', '""') + '"' : str
+  }
+  return '\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'
 }

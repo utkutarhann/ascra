@@ -15,6 +15,8 @@ const journalFiles = [
   'journal-model.js',
   'training.js',
   'exercises.js',
+  'gym.js',
+  'gym-art.js',
   'coach.js',
   'coach.css',
   'vault.js',

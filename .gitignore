@@ -3,3 +3,11 @@ dist/
 .env*
 !.env.example
 *.log
+
+mobile-dist/
+*.p8
+*.p12
+*.mobileprovision
+*.ipa
+*.xcarchive/
+DerivedData/

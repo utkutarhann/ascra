@@ -1,5 +1,18 @@
 import { illustration, guides } from './exercises.js'
-import { today, shift, movements, routines } from './journal-model.js'
+import { machineArt } from './gym-art.js'
+import {
+  extra,
+  extras,
+  groups,
+  tracks,
+  personal,
+  cleanName,
+  escapeText,
+  simplified,
+  inUse,
+  duplicates,
+} from './gym.js'
+import { today, shift, movements, routines, gymBook } from './journal-model.js'
 import { defaultDays, routineFor, setCount, activate, proposal, decide } from './training.js'
 
 // The journal owns persistence. Dialog drafts never write to it until confirmation.
@@ -23,13 +36,14 @@ export function createCoach({
   formGroup,
   update,
   getBook,
+  canAdd,
+  putInWorkout,
+  warn,
   current,
   resetDay,
 }) {
   const sheet = document.querySelector('#sheet')
   const idx = lang === 'tr' ? 0 : 1
-  const tag = (id) => guides[id][idx]
-  const focus = (id) => guides[id][idx + 2]
   const trDate = (d) => fmt(d, { weekday: 'short', day: 'numeric', month: 'short' })
   const back = (action) => actions(action, icon('ChevronLeft') + t('Geri', 'Back'), 'link-btn')
   const tab = (a, txt, key, val, active) =>
@@ -44,6 +58,7 @@ export function createCoach({
     libraryY = 0
   function clear() {
     draft = null
+    pick = muscle = ''
     filter = 'all'
     search = ''
     libraryY = 0
@@ -290,65 +305,429 @@ export function createCoach({
         pill('setup', t('Programı düzenle', 'Edit schedule'), 'Settings2'),
     )
   }
+  const activeGear = () => getBook().equipment || []
+  const mine = (id) => personal(getBook(), id)
+  const category = (id) => extra(id) || mine(id)
+  const picture = (id) => (category(id) ? machineArt(extra(id)?.art || 'personal') : illustration(id))
+  const tag = (id) => (mine(id) ? escapeText(mine(id).gear) : (extra(id)?.gear[idx] ?? guides[id][idx]))
+  const focus = (id) => (category(id) ? groups[category(id).group][idx] : guides[id][idx + 2])
+  const mode = (id) => movements[id]?.[2] ?? 'gym'
+  const labelTrack = (item) => tracks[item.track][idx]
+  const personalCount = () =>
+    new Set(
+      activeGear()
+        .filter((x) => !x.archived)
+        .map((x) => simplified(x.gear)),
+    ).size
+  let pick = '',
+    muscle = ''
   function listButton(id, detail, origin = 'day') {
+    const act = origin === 'swap' ? 'replace' : origin === 'add' ? 'append' : 'guide'
     return actions(
-      origin === 'swap' ? 'replace' : 'guide',
-      illustration(id) +
+      act,
+      picture(id) +
         '<span><strong>' +
         name(id) +
         '</strong><small>' +
         tag(id) +
+        (origin !== 'day' && category(id) ? ' · ' + focus(id) : '') +
         '</small></span><small>' +
         detail +
         '</small>' +
-        icon('ChevronRight'),
+        icon(act === 'append' ? 'Plus' : 'ChevronRight'),
       'exercise-row',
       'data-id="' + id + '" data-from="' + origin + '"',
     )
   }
-  function normalize(value) {
-    return value
-      .toLocaleLowerCase(lang === 'tr' ? 'tr-TR' : 'en-US')
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .replaceAll('ı', 'i')
-      .trim()
+  const baseGroups = {
+    bench: 'chest',
+    row: 'back',
+    press: 'shoulders',
+    pull: 'back',
+    curl: 'arms',
+    extension: 'arms',
+    goblet: 'legs',
+    hips: 'glutes',
+    legs: 'legs',
+    hinge: 'legs',
+    calves: 'legs',
+    legcurl: 'legs',
+    push: 'chest',
+    wall: 'chest',
+    tap: 'core',
+    dog: 'core',
+    superman: 'back',
+    pike: 'shoulders',
+    squat: 'legs',
+    lunge: 'legs',
+    bridge: 'glutes',
+    sidestep: 'legs',
+    kicks: 'glutes',
+    toe: 'legs',
   }
+  function matches(id) {
+    const m = mine(id),
+      x = extra(id),
+      group = m?.group || x?.group || baseGroups[id]
+    if (pick && (mode(id) !== pickerMode() || current()?.moves.some((item) => item.id === id))) return false
+    if (filter === 'archive' ? !m?.archived : m?.archived) return false
+    if (filter === 'mine' && !m) return false
+    if ((filter === 'gym' || filter === 'home') && mode(id) !== filter) return false
+    if (muscle && group !== muscle) return false
+    const terms = m
+      ? [m.name, m.gear]
+      : x
+        ? [...x.names, ...x.gear]
+        : [...movements[id].slice(0, 2), ...guides[id].slice(0, 4)]
+    const keywords = simplified([...terms, ...groups[group]].join(' '))
+    return simplified(search)
+      .split(' ')
+      .every((word) => keywords.includes(word))
+  }
+  const pickerMode = () => current()?.mode || getBook().plan.mode
   function results() {
-    const ids = Object.keys(movements).filter(
-      (id) =>
-        (filter === 'all' || movements[id][2] === filter) &&
-        normalize(name(id) + ' ' + tag(id) + ' ' + focus(id)).includes(normalize(search)),
+    const ids = [...activeGear().map((x) => x.id), ...Object.keys(movements), ...Object.keys(extras)].filter(
+      matches,
     )
+    const empty = filter === 'mine' && !activeGear().some((item) => !item.archived)
     sheet.querySelector('.catalog-count').textContent = ids.length
       ? ids.length + t(' hareket', ' exercises')
-      : t('Hareket bulunamadı.', 'No matching exercises.')
-    sheet.querySelector('.catalog-items').scrollTop = 0
-    sheet.querySelector('.catalog-items').innerHTML = ids.map((id) => listButton(id, '', 'catalog')).join('')
+      : empty
+        ? t('Henüz alet eklemedin.', 'Your gym is empty.')
+        : t('Hareket bulunamadı.', 'No matching exercises.')
+    const list = sheet.querySelector('.catalog-items')
+    list.scrollTop = 0
+    list.innerHTML =
+      ids.map((id) => listButton(id, '', pick || 'catalog')).join('') ||
+      '<div class="empty-gym">' +
+        machineArt('personal') +
+        text(
+          empty
+            ? t(
+                'Salonundaki aleti adıyla kaydet. Aynı alete birden fazla hareket ekleyebilirsin.',
+                'Save any equipment by name. Add more than one exercise per machine.',
+              )
+            : t('Aramayı veya filtreleri değiştir.', 'Try a different search or filter.'),
+        ) +
+        '</div>'
   }
   function catalog(fromId) {
+    const homeOnly = pick && pickerMode() === 'home'
+    const tabs = pick
+      ? { all: t('Tümü', 'All'), ...(!homeOnly ? { mine: t('Aletlerim', 'My gym') } : {}) }
+      : {
+          all: t('Tümü', 'All'),
+          gym: t('Salon', 'Gym'),
+          home: t('Ev', 'Home'),
+          mine: t('Aletlerim', 'My gym'),
+        }
+    const archive = !pick && activeGear().some((x) => x.archived)
     pop(
-      t('Hareket rehberi', 'Exercise library'),
-      '<input id="find-exercise" type="search" placeholder="' +
-        t('Hareket, kas veya ekipman ara', 'Search exercises, muscles or gear') +
+      pick === 'swap'
+        ? t('Hareketi değiştir', 'Swap exercise')
+        : pick === 'add'
+          ? t('Hareket ekle', 'Add exercise')
+          : t('Hareket rehberi', 'Exercise library'),
+      '<div class="gym-search">' +
+        icon('Search') +
+        '<input id="find-exercise" type="search" placeholder="' +
+        t('Hareket, kas veya alet ara', 'Exercise, muscle or machine') +
         '" aria-label="' +
-        t('Hareket, kas veya ekipman ara', 'Search exercises, muscles or gear') +
-        '" autocomplete="off" maxlength="60">' +
-        '<div class="filters-j catalog-filters">' +
-        Object.entries({ all: t('Tümü', 'All'), ...venues })
-          .map(([id, title]) => tab('catalog-filter', title, 'filter', id, filter))
-          .join('') +
-        '</div><div role="status" class="catalog-count"></div><div class="catalog-items"></div>',
+        t('Hareket, kas veya alet ara', 'Exercise, muscle or machine') +
+        '" autocomplete="off" maxlength="60"></div>' +
+        (homeOnly
+          ? ''
+          : '<div class="filters-j catalog-filters">' +
+            Object.entries(tabs)
+              .map(([id, title]) => tab('catalog-filter', title, 'filter', id, filter))
+              .join('') +
+            '</div>') +
+        '<div class="gym-tools"><select id="gym-group" aria-label="' +
+        t('Kas grubu', 'Muscle group') +
+        '"><option value="">' +
+        t('Tüm bölgeler', 'All groups') +
+        '</option>' +
+        groupOptions(muscle) +
+        '</select>' +
+        (homeOnly ? '' : actions('new-gear', icon('Plus') + t('Alet ekle', 'New gear'), 'new-gear')) +
+        '</div>' +
+        '<div class="gym-meta"><div role="status" class="catalog-count"></div>' +
+        (archive
+          ? actions(
+              'toggle-archive',
+              filter === 'archive' ? t('Aletlerime dön', 'My gym') : t('Arşiv', 'Archive'),
+              'link-btn',
+            )
+          : '') +
+        '</div><div class="catalog-items"></div>',
     )
     sheet.querySelector('#find-exercise').value = search
+    sheet.querySelector('#gym-group').onchange = (e) => {
+      muscle = e.target.value
+      results()
+    }
     results()
     if (fromId) {
       sheet.querySelector('.catalog-items').scrollTop = libraryY
       sheet.querySelector('[data-id="' + fromId + '"]')?.focus({ preventScroll: true })
     }
   }
+  function openPicker(action) {
+    clear()
+    pick = action
+    catalog()
+  }
+  function groupOptions(group) {
+    return Object.entries(groups)
+      .map(
+        ([value, n]) =>
+          '<option value="' + value + '" ' + (value === group ? 'selected' : '') + '>' + n[idx] + '</option>',
+      )
+      .join('')
+  }
+  const idAttr = (id) => 'data-id="' + id + '"'
+  function gymGuide(id, from) {
+    const item = category(id),
+      user = mine(id),
+      archived = user?.archived
+    const main =
+      '<div class="gear-hero">' +
+      picture(id) +
+      '<div>' +
+      label(focus(id)) +
+      '<strong>' +
+      tag(id) +
+      '</strong><small>' +
+      labelTrack(item) +
+      '</small></div></div>'
+    const cue = user
+      ? item.note
+        ? text(escapeText(item.note))
+        : text(
+            t(
+              'Kendi eklediğin hareket. Ayarları not etmek için düzenle.',
+              'Your exercise. Edit it to note the machine settings.',
+            ),
+          )
+      : text(item.cue[idx]) +
+        text(
+          t(
+            'Aletin talimatlarını izle. Ağrı hissedersen dur.',
+            'Follow the machine instructions. Stop if you feel pain.',
+          ),
+        )
+    const tools = archived
+      ? pill('restore-gear', t('Arşivden çıkar', 'Restore'), 'RotateCcw', idAttr(id))
+      : user
+        ? actions('edit-gear', icon('Pencil') + t('Düzenle', 'Edit'), 'soft', idAttr(id)) +
+          actions(
+            'clone-gear',
+            icon('Plus') + t('Aynı alete hareket ekle', 'Add exercise on this machine'),
+            'soft',
+            idAttr(id),
+          ) +
+          actions(
+            'retire-gear',
+            inUse(getBook(), id) ? t('Arşivle', 'Archive') : t('Sil', 'Delete'),
+            'link-btn gear-delete',
+            idAttr(id),
+          )
+        : actions('copy-gear', icon('Plus') + t('Aletlerime ekle', 'Save to my gym'), 'soft', idAttr(id))
+    const canAppend =
+      from === 'catalog' &&
+      !archived &&
+      canAdd() &&
+      pickerMode() === 'gym' &&
+      !current()?.moves.some((m) => m.id === id)
+    pop(
+      name(id),
+      '<div class="form-guide gear-detail">' +
+        main +
+        cue +
+        (canAppend ? pill('append', t('Antrenmana ekle', 'Add to workout'), 'Plus', idAttr(id)) : '') +
+        (from === 'catalog'
+          ? tools +
+            actions(
+              'catalog-return',
+              icon('ArrowLeft') + t('Rehbere dön', 'Back to library'),
+              'soft',
+              idAttr(id),
+            )
+          : pill('close', t('Kapat', 'Close'), 'Check')) +
+        '</div>',
+    )
+  }
+  function editor(id, copy = false) {
+    const source = category(id),
+      edit = mine(id) && !copy,
+      locked = edit && inUse(getBook(), id)
+    const gear = source ? (mine(id)?.gear ?? extra(id).gear[idx]) : ''
+    const title = edit ? mine(id).name : extra(id)?.names[idx] || ''
+    const options = [...new Set(activeGear().map((x) => x.gear))]
+    const selected = source?.track || 'load'
+    const types = Object.entries(tracks)
+      .map(
+        ([key, n]) =>
+          '<option value="' + key + '" ' + (key === selected ? 'selected' : '') + '>' + n[idx] + '</option>',
+      )
+      .join('')
+    const input = (key, caption, placeholder, value, max, required = '') =>
+      '<label class="field" for="gear-' +
+      key +
+      '">' +
+      caption +
+      '</label><input id="gear-' +
+      key +
+      '" name="' +
+      key +
+      '" type="text" autocomplete="off" maxlength="' +
+      max +
+      '" placeholder="' +
+      placeholder +
+      '" value="' +
+      escapeText(value) +
+      '" ' +
+      required +
+      '>'
+    pop(
+      edit
+        ? t('Aleti düzenle', 'Edit equipment')
+        : copy
+          ? t('Hareket ekle', 'New exercise')
+          : t('Alet ekle', 'New equipment'),
+      '<form id="gear-form" data-id="' +
+        (edit ? id : '') +
+        '">' +
+        input(
+          'gear',
+          t('Alet adı', 'Equipment name'),
+          t('Ör. Technogym • İstasyon 4', 'e.g. Cable station 4'),
+          gear,
+          60,
+          'required list="gear-options"',
+        ) +
+        '<datalist id="gear-options">' +
+        options.map((x) => '<option value="' + escapeText(x) + '"></option>').join('') +
+        '</datalist>' +
+        input(
+          'name',
+          t('Hareket adı (isteğe bağlı)', 'Exercise name (optional)'),
+          t('Boşsa alet adı kullanılır', 'Defaults to equipment name'),
+          title,
+          64,
+        ) +
+        '<label class="field" for="gear-group">' +
+        t('Bölge', 'Group') +
+        '</label><select id="gear-group" name="group">' +
+        groupOptions(source?.group || muscle || 'full') +
+        '</select>' +
+        '<label class="field" for="gear-track">' +
+        t('Kayıt biçimi', 'Tracking') +
+        '</label><select id="gear-track" name="track" ' +
+        (locked ? 'disabled' : '') +
+        '>' +
+        types +
+        '</select>' +
+        (locked
+          ? text(
+              t(
+                'Geçmiş kayıtlar bu adı kullanır. Kayıt biçimi sabittir.',
+                'Previous entries use this name. Tracking type is locked.',
+              ),
+            )
+          : '') +
+        input(
+          'note',
+          t('Not (isteğe bağlı)', 'Note (optional)'),
+          t('Koltuk, makara, tutuş…', 'Seat, pulley, grip…'),
+          edit ? mine(id).note : '',
+          180,
+        ) +
+        text(
+          t(
+            'Günlüğünde saklanır. Geçici moddaysan yenilemeden önce Cihaza kaydet.',
+            'Saved in your journal. In temporary mode, choose Save on device before reloading.',
+          ),
+        ) +
+        '<button type="submit" class="primary">' +
+        icon('Check') +
+        (pick === 'swap'
+          ? t('Kaydet ve değiştir', 'Save and swap')
+          : pick
+            ? t('Kaydet ve ekle', 'Save and add')
+            : t('Kaydet', 'Save')) +
+        '</button>' +
+        actions('gear-cancel', t('Vazgeç', 'Cancel'), 'soft') +
+        '</form>',
+    )
+    if (!locked)
+      sheet.querySelector('#gear-group').onchange = (e) => {
+        if (e.target.value === 'cardio') sheet.querySelector('#gear-track').value = 'time'
+      }
+  }
+  async function saveGear(form) {
+    const data = new FormData(form),
+      id = form.dataset.id
+    const old = mine(id)
+    const gear = data.get('gear').trim(),
+      title = data.get('name').trim() || gear
+    const note = data.get('note').trim()
+    if (!gear || !cleanName(gear, 60) || !cleanName(title, 64) || !cleanName(note, 180))
+      return warn(t('Alet adını ve alanları kontrol et.', 'Check your equipment name and fields.'))
+    const item = {
+      id: id || 'mine_' + crypto.randomUUID().replaceAll('-', ''),
+      name: title,
+      gear,
+      note,
+      group: data.get('group'),
+      track: data.get('track') ?? old?.track,
+      archived: false,
+    }
+    const duplicate = activeGear().find((x) => duplicates(x, item))
+    if (duplicate)
+      return warn(
+        duplicate.archived
+          ? t('Bu hareket arşivde. Önce arşivden çıkar.', 'Restore this exercise from the archive first.')
+          : t(
+              'Bu alet ve hareket zaten kayıtlı. Başka bir hareket adı yaz.',
+              'This combination already exists. Use a different exercise name.',
+            ),
+      )
+    if (!id && activeGear().length >= 2000)
+      return warn(t('Kayıt sınırına ulaştın.', 'Storage limit reached.'))
+    const action = pick
+    const saved = await update(
+      (s, b) => {
+        gymBook(b)
+        if (id) Object.assign(personal(b, id), item)
+        else b.equipment.push(item)
+        if (action) putInWorkout(s, b, item.id, action === 'swap')
+      },
+      action ? 'workout' : undefined,
+      !!action,
+    )
+    if (saved && !action) {
+      clear()
+      filter = 'mine'
+      catalog(item.id)
+    }
+  }
+  async function retire(id, restore) {
+    const used = inUse(getBook(), id)
+    if (
+      await update((s, b) => {
+        if (restore || used) personal(b, id).archived = !restore
+        else b.equipment = b.equipment.filter((x) => x.id !== id)
+      })
+    ) {
+      clear()
+      filter = 'mine'
+      catalog()
+    }
+  }
   function guide(id, from) {
     if (from === 'catalog') libraryY = sheet.querySelector('.catalog-items').scrollTop
+    if (category(id)) return gymGuide(id, from)
     const item = guides[id]
     const parts = [t('Başlangıç', 'Start'), t('Hareket', 'Movement')]
     pop(
@@ -370,6 +749,12 @@ export function createCoach({
           ),
         ) +
         '</div>' +
+        (from === 'catalog' &&
+        canAdd() &&
+        pickerMode() === mode(id) &&
+        !current()?.moves.some((m) => m.id === id)
+          ? pill('append', t('Antrenmana ekle', 'Add to workout'), 'Plus', idAttr(id))
+          : '') +
         (from === 'catalog'
           ? pill('catalog-return', t('Rehbere dön', 'Back to library'), 'ArrowLeft', 'data-id="' + id + '"')
           : pill('close', t('Anladım', 'Got it'), 'Check')),
@@ -381,9 +766,19 @@ export function createCoach({
   function inSession(id) {
     return actions(
       'guide',
-      illustration(id) + '<span>' + icon('BookOpen') + t('Teknik', 'Guide') + '</span>',
+      picture(id) +
+        '<span>' +
+        icon('BookOpen') +
+        (category(id) ? t('Bilgi', 'Info') : t('Teknik', 'Guide')) +
+        '</span>',
       'technique',
-      'data-id="' + id + '" data-from="workout" aria-label="' + name(id) + ' · ' + t('Teknik', 'Guide') + '"',
+      'data-id="' +
+        id +
+        '" data-from="workout" aria-label="' +
+        name(id) +
+        ' · ' +
+        (category(id) ? t('Bilgi', 'Info') : t('Teknik', 'Guide')) +
+        '"',
     )
   }
   function reasons(info) {
@@ -588,6 +983,56 @@ export function createCoach({
       case 'schedule':
         schedule()
         break
+      case 'my-gym':
+        clear()
+        filter = 'mine'
+        catalog()
+        break
+      case 'new-gear':
+        editor()
+        break
+      case 'edit-gear':
+        editor(id)
+        break
+      case 'clone-gear':
+      case 'copy-gear':
+        editor(id, true)
+        break
+      case 'gear-cancel':
+        catalog()
+        break
+      case 'toggle-archive':
+        filter = filter === 'archive' ? 'mine' : 'archive'
+        muscle = search = ''
+        catalog()
+        break
+      case 'retire-gear': {
+        const used = inUse(getBook(), id)
+        pop(
+          used
+            ? t('Hareket arşivlensin mi?', 'Archive exercise?')
+            : t('Hareket silinsin mi?', 'Delete exercise?'),
+          text(
+            name(id) +
+              ' · ' +
+              (used
+                ? t(
+                    'Eski kayıtların korunur. Arşivden geri alabilirsin.',
+                    'Your previous logs stay intact. You can restore this exercise.',
+                  )
+                : t('Bu işlem geri alınamaz.', 'This cannot be undone.')),
+          ) +
+            pill('confirm-retire', used ? t('Arşivle', 'Archive') : t('Sil', 'Delete'), 'Check', idAttr(id)) +
+            actions('gear-cancel', t('Vazgeç', 'Cancel'), 'soft'),
+        )
+        break
+      }
+      case 'confirm-retire':
+        await retire(id, false)
+        break
+      case 'restore-gear':
+        await retire(id, true)
+        break
       case 'library':
         clear()
         catalog()
@@ -620,5 +1065,16 @@ export function createCoach({
     }
     return true
   }
-  return { tile, handle, confirmReview, clear, listButton, inSession, recommendations }
+  return {
+    tile,
+    handle,
+    confirmReview,
+    clear,
+    saveGear,
+    openPicker,
+    personalCount,
+    listButton,
+    inSession,
+    recommendations,
+  }
 }

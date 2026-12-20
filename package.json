@@ -1,6 +1,6 @@
 {
   "name": "ascra-web",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -12,10 +12,12 @@
     "preview:auth": "AUTH_MODE=demo node server.mjs",
     "dev": "npm run build && npm start",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm run build && npm test && node tests/browser.mjs && node tests/journal-browser.mjs && node tests/coach-browser.mjs && node tests/account-browser.mjs"
+    "check": "npm run build && npm test && node tests/browser.mjs && node tests/journal-browser.mjs && node tests/coach-browser.mjs && node tests/account-browser.mjs && node tests/gym-browser.mjs",
+    "build:ios": "npm run build && node mobile/pack.mjs && cap sync ios"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@capacitor/cli": "8.7.1",
     "@fontsource-variable/inter": "5.3.2",
     "lucide": "1.94.0",
     "playwright": "1.66.1",
@@ -24,6 +26,8 @@
     "sharp": "0.35.6"
   },
   "dependencies": {
+    "@capacitor/core": "8.7.1",
+    "@capacitor/ios": "8.7.1",
     "nodemailer": "10.6.8"
   }
 }

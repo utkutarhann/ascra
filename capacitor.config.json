@@ -1,0 +1,7 @@
+{
+  "appId":"com.utkutarhann.ascra",
+  "appName":"Ascra",
+  "webDir":"mobile-dist",
+  "ios":{"contentInset":"never","backgroundColor":"#0B0D0F","scrollEnabled":true,"preferredContentMode":"mobile","webContentsDebuggingEnabled":false},
+  "loggingBehavior":"none"
+}

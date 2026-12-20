@@ -1,3 +1,4 @@
+import { tracking, escapeText } from './gym.js'
 import { createCoach } from './coach.js'
 import { setCount, routineFor, forgetSource, approved } from './training.js'
 import {
@@ -7,16 +8,21 @@ import {
   statistics,
   completedSets,
   makeWorkout,
-  makeMovement,
   previous,
   volume,
   emptyBook,
-  movements,
+  insertMovement,
+  moveName,
+  maxMoves,
+  catalogSize,
+  timedMinutes,
   routines,
   exportCSV,
 } from './journal-model.js'
 import { commit, keyFor, loadVault, openBook, seal, maxBytes } from './vault.js'
 
+const native = document.body.hasAttribute('data-iphone')
+const device = () => window.Capacitor?.Plugins?.AscraDevice
 const lang = document.documentElement.lang
 const tr = lang === 'tr',
   t = (a, b) => (tr ? a : b)
@@ -26,11 +32,12 @@ const view = $('#workspace'),
   tabs = $('#j-tabs')
 const icons = $('#journal-icons').content
 const icon = (n) => icons.querySelector('[data-name="' + n + '"]').innerHTML
-const name = (id) => movements[id][tr ? 0 : 1]
+const name = (id) => escapeText(moveName(book, id, lang))
 const num = (n) => n.toLocaleString(tr ? 'tr-TR' : 'en-US', { maximumFractionDigits: 2 })
 const fmt = (date, opts = { day: 'numeric', month: 'short' }) =>
   new Date(date + 'T12:00:00').toLocaleDateString(tr ? 'tr-TR' : 'en-GB', opts)
 const longDate = (day) => fmt(day, { day: 'numeric', month: 'long', weekday: 'long' })
+const changeLanguageUrl = native ? t('/en.html', '/index.html') : t('/journal', '/tr/journal')
 const activeUrl = t('/tr/journal', '/journal')
 const sections = {
   home: ['House', t('Bugün', 'Today')],
@@ -115,7 +122,28 @@ const heading = (name, pre = '', addon = '') =>
 const card = (body, cls = '') => '<section class="panel ' + cls + '">' + body + '</section>'
 const head = (name, extra = '') => `<div class="panel-head"><h2>${name}</h2>${extra}</div>`
 const status = (str, kind = '') => '<span class="tag ' + kind + '">' + str + '</span>'
+function canAdd() {
+  const s = current()
+  return (
+    ['home', 'workout'].includes(screen) && day <= today() && !s?.done && (s?.moves.length ?? 0) < maxMoves
+  )
+}
+function putInWorkout(s, b, id, replace) {
+  if (!canAdd() && !replace) throw Error('not-editable')
+  if (!s) {
+    s = makeWorkout(b, day)
+    b.sessions.push(s)
+    if (s.moves.some((m) => m.id === id)) {
+      s.focus = s.moves.findIndex((m) => m.id === id)
+      return
+    }
+  }
+  insertMovement(b, s, id, replace)
+}
 const coach = createCoach({
+  canAdd,
+  putInWorkout,
+  warn,
   t,
   lang,
   name,
@@ -183,7 +211,7 @@ function sessionItem(s) {
   return actions(
     'open',
     `<span class="calendar-stamp"><b>${Number(s.day.slice(-2))}</b>${fmt(s.day, { month: 'short' })}</span>
-    <span>${splits[s.routine]}<small>${sets.length} ${copy.set} · ${s.mode === 'gym' ? num(volume(s)) + ' kg' : sets.reduce((v, x) => v + x.reps, 0) + ' ' + copy.rep}</small></span>
+    <span>${splits[s.routine]}<small>${sets.length} ${copy.set} · ${timedMinutes(sets) ? num(timedMinutes(sets)) + t(' dk', ' min') : s.mode === 'gym' ? num(volume(s)) + ' kg' : sets.reduce((v, x) => v + x.reps, 0) + ' ' + copy.rep}</small></span>
     ${s.done ? icon('CircleCheck') : status(t('Sürüyor', 'Active'))}${icon('ChevronRight')}`,
     'entry',
     'data-day="' + s.day + '"',
@@ -306,7 +334,8 @@ function home() {
             return coach.listButton(id, detail)
           })
           .join('') +
-        '</div>',
+        '</div>' +
+        (canAdd() ? actions('add-move', icon('Plus') + t('Hareket ekle', 'Add exercise'), 'soft') : ''),
       'moves-panel',
     ) +
     '</div><div class="col side-col">' +
@@ -358,12 +387,12 @@ function history() {
 function progress() {
   const keys = Array.from({ length: 6 }, (_, i) => shift(weekStart(dateToday), 7 * (i - 5)))
   const dataset = keys.map((date) => statistics(book.sessions, date))
-  const metric = ['sets', 'volume', 'reps'][span],
+  const metric = ['sets', 'volume', 'reps', 'minutes'][span],
     values = dataset.map((x) => x[metric]),
     max = Math.max(...values, 1)
   const curr = values[5],
     diff = curr - values[4]
-  const names = t(['Set', 'Hacim (kg)', 'Tekrar'], ['Sets', 'Volume (kg)', 'Reps'])
+  const names = t(['Set', 'Hacim (kg)', 'Tekrar', 'Dakika'], ['Sets', 'Volume (kg)', 'Reps', 'Minutes'])
   const count = book.sessions.filter((s) => s.done).length
   const chart = card(
     `<div class="filters-j">${names.map((n, i) => actions('metric', n, '', `data-n="${i}" aria-pressed="${span === i}"`)).join('')}</div>
@@ -404,17 +433,24 @@ function settings() {
     '<div class="journal-grid"><div class="col">' +
     card(
       head(t('Tercihler', 'Preferences')) +
-        '<a class="opt" target="_blank" rel="noopener" href="' +
-        t('/tr/account', '/account') +
-        '">' +
-        icon('KeyRound') +
-        '<span>' +
-        t('Hesabım', 'My account') +
-        '<small>' +
-        t('Giriş yap veya kayıt ol · Yeni sekme', 'Sign in or register · New tab') +
-        '</small></span>' +
-        icon('ArrowUpRight') +
-        '</a>' +
+        (native
+          ? option(
+              'reminder',
+              'Clock3',
+              t('Hatırlatıcılar', 'Reminders'),
+              t('Antrenman saatini seç', 'Set a workout time'),
+            ) + option('quick-help', 'CircleHelp', t('Yardım ve gizlilik', 'Help and privacy'))
+          : '<a class="opt" target="_blank" rel="noopener" href="' +
+            t('/tr/account', '/account') +
+            '">' +
+            icon('KeyRound') +
+            '<span>' +
+            t('Hesabım', 'My account') +
+            '<small>' +
+            t('Giriş yap veya kayıt ol · Yeni sekme', 'Sign in or register · New tab') +
+            '</small></span>' +
+            icon('ArrowUpRight') +
+            '</a>') +
         option(
           book.program ? 'schedule' : 'setup',
           'CalendarRange',
@@ -427,7 +463,13 @@ function settings() {
           'library',
           'BookOpen',
           t('Hareket rehberi', 'Exercise library'),
-          t('24 hareket · Çizimli anlatım', '24 exercises · Illustrated guide'),
+          catalogSize + t(' hazır hareket', ' built-in exercises'),
+        ) +
+        option(
+          'my-gym',
+          'Dumbbell',
+          t('Aletlerim', 'My gym'),
+          coach.personalCount() + t(' alet · Yeni alet ekle', ' items · Add equipment'),
         ) +
         option(
           'plan',
@@ -443,12 +485,14 @@ function settings() {
           t('Dinlenme süresi', 'Rest timer'),
           book.plan.rest ? book.plan.rest + t(' sn', ' s') : t('Kapalı', 'Off'),
         ) +
-        option(
-          'offline',
-          'CloudOff',
-          t('Çevrimdışı kullanım', 'Offline access'),
-          offline ? t('Etkin', 'Enabled') : t('Bu dilde çevrimdışı aç', 'Open offline in this language'),
-        ) +
+        (native
+          ? ''
+          : option(
+              'offline',
+              'CloudOff',
+              t('Çevrimdışı kullanım', 'Offline access'),
+              offline ? t('Etkin', 'Enabled') : t('Bu dilde çevrimdışı aç', 'Open offline in this language'),
+            )) +
         option('lang', 'Globe2', t('Dili değiştir', 'Change language'), t('English', 'Türkçe')),
     ) +
     text(
@@ -471,11 +515,11 @@ function settings() {
               ),
             ) + option('backup', 'Download', t('Şifreli yedek indir', 'Download encrypted backup'), '.ascra')
           : option('protect', 'ShieldCheck', copy.device, copy.temporary) +
-            (book.sessions.length
+            (book.sessions.length || book.equipment?.length
               ? ''
               : option('restore', 'Upload', t('Yedekten yükle', 'Restore backup')))) +
         (allowExport ? option('csv', 'FileSpreadsheet', t('Setleri dışa aktar', 'Export sets'), 'CSV') : '') +
-        (vault || book.program || book.sessions.length
+        (vault || book.program || book.equipment?.length || book.sessions.length
           ? option('clear', 'Trash2', t('Günlüğü sil', 'Delete journal'))
           : ''),
     ) +
@@ -489,6 +533,30 @@ function settings() {
   )
 }
 function entryInput(row, index, field) {
+  if (field === 'minutes' || field === 'km') {
+    const km = field === 'km'
+    const desc = km ? t('km (isteğe bağlı)', 'km (optional)') : t('Dakika', 'Minutes')
+    const attr = km
+      ? 'type="text" inputmode="decimal" maxlength="6"'
+      : 'type="number" inputmode="numeric" min="1" max="600" step="1" required'
+    return (
+      '<input ' +
+      attr +
+      ' autocomplete="off" aria-label="' +
+      (index + 1) +
+      '. ' +
+      desc +
+      '" data-key="' +
+      field +
+      '" data-row="' +
+      index +
+      '" value="' +
+      (row[field] === null ? '' : num(row[field])) +
+      '" placeholder="—" ' +
+      (row.checked ? 'disabled' : '') +
+      '>'
+    )
+  }
   const kg = field === 'kg'
   const value = row[field] === null ? '' : kg ? num(row.kg) : row.reps
   const attrs = kg
@@ -497,6 +565,14 @@ function entryInput(row, index, field) {
   return `<input ${attrs} aria-label="${index + 1}. set · ${kg ? 'kg' : copy.rep}" autocomplete="off" data-key="${field}" data-row="${index}" value="${value}" placeholder="—" ${row.checked ? 'disabled' : ''} required>`
 }
 function readInput(input) {
+  if (input.dataset.key === 'km') {
+    const str = input.value.trim().replace(',', '.')
+    const ok = !str || (/^\d{1,3}(?:\.\d{1,2})?$/.test(str) && Number(str) <= 500)
+    input.setCustomValidity(
+      ok ? '' : t('0 ile 500 km arasında bir mesafe gir.', 'Use a distance between 0 and 500 km.'),
+    )
+    return str ? Number(str) : null
+  }
   if (input.dataset.key !== 'kg') return input.valueAsNumber
   const raw = input.value.trim().replace(',', '.')
   const weight = Number(raw)
@@ -511,10 +587,12 @@ function readInput(input) {
   )
   return weight
 }
+const duration = (l) => num(l.minutes) + t(' dk', ' min') + (l.km === null ? '' : ' · ' + num(l.km) + ' km')
 function workout() {
   const s = current(),
     m = s.moves[s.focus],
-    weighted = s.mode === 'gym'
+    timed = tracking(book, m.id) === 'time',
+    weighted = s.mode === 'gym' && tracking(book, m.id) === 'load'
   const prior = previous(book, m.id, day)
   const target = approved(book, m.id, day)
   const total = s.moves.reduce((n, x) => n + x.sets.length, 0),
@@ -522,7 +600,7 @@ function workout() {
   const rows = m.sets
     .map(
       (l, i) => `<div class="log-row ${l.checked ? 'logged' : ''}"><strong>${i + 1}</strong>
-    ${(weighted ? ['kg', 'reps'] : ['reps']).map((k) => entryInput(l, i, k)).join('')}
+    ${(timed ? ['minutes', 'km'] : weighted ? ['kg', 'reps'] : ['reps']).map((k) => entryInput(l, i, k)).join('')}
     ${actions('tick', icon('Check'), 'square', `data-n="${i}" aria-pressed="${l.checked}" aria-label="${l.checked ? t('Geri al', 'Undo') : t('Kaydet', 'Save')} · ${i + 1}. set"`)}</div>`,
     )
     .join('')
@@ -536,7 +614,9 @@ function workout() {
       ),
     )
     .join('')
-  const last = prior.map((l) => (weighted ? num(l.kg) + ' kg × ' : '') + l.reps).join(' · ')
+  const last = prior
+    .map((l) => (timed ? duration(l) : (weighted ? num(l.kg) + ' kg × ' : '') + l.reps))
+    .join(' · ')
   return `<div class="work-title">${small('back', 'ChevronLeft', t('Geri', 'Back'))}<h1 tabindex="-1">${splits[s.routine]}</h1><span>${checked} / ${total} ${copy.set}</span>${small('remove', 'Trash2', t('Antrenmanı sil', 'Delete workout'))}</div>
     <div class="journal-grid"><div class="col">
     <div class="focus-steps">${s.moves.map((v, i) => actions('focus', String(i + 1), v.sets.every((x) => x.checked) ? 'checked' : '', `data-n="${i}" aria-label="${i + 1} · ${name(v.id)}" aria-pressed="${s.focus === i}"`)).join('')}</div>
@@ -544,17 +624,27 @@ function workout() {
     <div class="panel-head">${label(s.focus + 1 + ' / ' + s.moves.length + ' · ' + fmt(day))}
     ${actions('swap', icon('Repeat2') + t('Değiştir', 'Swap'), 'link-btn', m.sets.some((l) => l.checked) ? 'disabled' : '')}</div>
     <div class="exercise-title"><div><h2>${name(m.id)}</h2>
-    ${text(target ? t('Onaylı hedef · ', 'Accepted target · ') + (weighted ? num(target.kg) + ' kg × ' : '') + target.reps + ' ' + copy.rep : last ? t('Son kayıt', 'Last session') + ' · ' + last : t('Hedef', 'Target') + ' · ' + m.sets.length + ' × ' + s.goal + ' ' + copy.rep)}</div>${coach.inSession(m.id)}</div>
-    <div class="log-table ${weighted ? '' : 'body-only'}"><div class="log-row colheads"><span>Set</span>${weighted ? '<span>kg</span>' : ''}<span>${t('Tekrar', 'Reps')}</span><span></span></div>${rows}</div>
+    ${text(target ? t('Onaylı hedef · ', 'Accepted target · ') + (weighted ? num(target.kg) + ' kg × ' : '') + target.reps + ' ' + copy.rep : last ? t('Son kayıt', 'Last session') + ' · ' + last : timed ? t('Mesafe isteğe bağlı.', 'Distance is optional.') : t('Hedef', 'Target') + ' · ' + m.sets.length + ' × ' + s.goal + ' ' + copy.rep)}</div>${coach.inSession(m.id)}</div>
+    <div class="log-table ${weighted || timed ? '' : 'body-only'}"><div class="log-row colheads"><span>Set</span>${timed ? '<span>' + t('Dakika', 'Min') + '</span><span>km</span>' : (weighted ? '<span>kg</span>' : '') + '<span>' + t('Tekrar', 'Reps') + '</span>'}<span></span></div>${rows}</div>
     <div class="set-tools">${actions('add', icon('Plus') + t('Set ekle', 'Add set'), 'link-btn', m.sets.length >= 8 ? 'disabled' : '')}
     ${m.sets.length > 1 && !m.sets.at(-1).checked ? actions('drop', icon('Minus') + t('Son seti kaldır', 'Remove last'), 'link-btn') : ''}</div>
     <div class="j-timer" hidden>${icon('Timer')}<b id="remaining"></b>${actions('extend', '+15 ' + t('sn', 's'))}${actions('skip', t('Atla', 'Skip'))}</div>
     ${s.focus < s.moves.length - 1 ? pill('next', t('Sonraki hareket', 'Next exercise')) : ''}
     ${actions('finish', t('Antrenmanı bitir', 'Finish workout') + icon('CheckCheck'), s.focus === s.moves.length - 1 ? 'primary' : 'soft', checked ? '' : 'disabled')}
-    </section>${temporary()}</div>
+    </section>${s.moves.length < maxMoves ? actions('add-move', icon('Plus') + t('Hareket ekle', 'Add exercise'), 'soft add-exercise') : ''}${temporary()}</div>
     <div class="col side-col">${card(
-      head(t('Hareketler', 'Exercises')) +
+      head(
+        t('Hareketler', 'Exercises'),
+        s.moves.length < maxMoves ? actions('add-move', icon('Plus') + t('Ekle', 'Add'), 'link-btn') : '',
+      ) +
         list +
+        (s.moves.length > 1 && !m.sets.some((x) => x.checked)
+          ? actions(
+              'remove-move',
+              icon('Minus') + t('Seçili hareketi kaldır', 'Remove selected exercise'),
+              'link-btn',
+            )
+          : '') +
         numbers([
           [checked, t('Set', 'Sets')],
           [completedSets(s).reduce((v, x) => v + x.reps, 0), t('Tekrar', 'Reps')],
@@ -579,6 +669,9 @@ function summary() {
           [sets.reduce((n, x) => n + x.reps, 0), t('Tekrar', 'Reps')],
           [volume(s), t('Hacim (kg)', 'Volume (kg)')],
         ]) +
+        (timedMinutes(sets)
+          ? text(t('Kardiyo', 'Cardio') + ' · ' + num(timedMinutes(sets)) + t(' dk', ' min'))
+          : '') +
         (vault
           ? pill('history', t('Geçmişi gör', 'View history'))
           : pill('protect', copy.device, 'ShieldCheck')) +
@@ -593,7 +686,12 @@ function summary() {
           .map((m) => {
             const entries = m.sets
               .filter((l) => l.checked)
-              .map((l) => (s.mode === 'gym' ? num(l.kg) + ' kg × ' : '') + l.reps)
+              .map((l) =>
+                l.minutes
+                  ? duration(l)
+                  : (s.mode === 'gym' && tracking(book, m.id) === 'load' ? num(l.kg) + ' kg × ' : '') +
+                    l.reps,
+              )
             return entries.length
               ? `<div class="recap"><strong>${name(m.id)}</strong>${text(entries.join(' · '))}</div>`
               : ''
@@ -618,7 +716,7 @@ function draw(next = screen, reset = true) {
   const lock = next === 'locked'
   if (!lock && next !== 'workout' && next !== 'summary') backTo = next
   $('#j-controls').innerHTML = lock
-    ? '<a class="lang" href="' + t('/journal', '/tr/journal') + '">' + icon('Globe2') + t('EN', 'TR') + '</a>'
+    ? '<a class="lang" href="' + changeLanguageUrl + '">' + icon('Globe2') + t('EN', 'TR') + '</a>'
     : vault
       ? actions('lock', icon('LockKeyhole') + copy.lock, 'storage saved')
       : actions('protect', icon('LockKeyholeOpen') + copy.device, 'storage')
@@ -670,7 +768,9 @@ function protect() {
       `<form id="protect-form">${password('secret', t('Parola · En az 12 karakter', 'Passphrase · At least 12 characters'), true)}${password('confirm', t('Parolayı tekrarla', 'Repeat passphrase'), true)}
     <div class="caution">${icon('KeyRound')}${t('Unutulan parola kurtarılamaz. Site verilerini temizlemek günlüğü siler. Ayarlardan şifreli yedek alabilirsin.', 'A lost passphrase cannot be recovered. Clearing site data deletes this journal. Save an encrypted backup in Settings.')}</div>
     <button class="primary">${copy.device}${icon('ShieldCheck')}</button></form>` +
-      (book.sessions.length ? '' : actions('restore', t('Yedekten yükle', 'Restore backup'), 'soft')),
+      (book.sessions.length || book.equipment?.length
+        ? ''
+        : actions('restore', t('Yedekten yükle', 'Restore backup'), 'soft')),
   )
 }
 function formGroup(title, id, options, active) {
@@ -742,17 +842,6 @@ function calendar() {
       actions('today', t('Bugüne dön', 'Return to today'), 'soft'),
   )
 }
-function swap() {
-  const s = current()
-  const items = Object.entries(movements).filter(
-    ([id, x]) => x[2] === s.mode && !s.moves.some((m) => m.id === id),
-  )
-  pop(
-    t('Hareketi değiştir', 'Swap exercise'),
-    text(t('Planına uygun diğer hareketler.', 'Other exercises for your plan.')) +
-      items.map(([id]) => coach.listButton(id, '', 'swap')).join(''),
-  )
-}
 function confirmChoice(title, body, action, button, danger = false) {
   pop(
     title,
@@ -792,6 +881,7 @@ async function disableOffline() {
   offline = false
 }
 function download(contents, file, type) {
+  if (native) return device().shareFile({ contents, file })
   const href = URL.createObjectURL(new Blob([contents], { type }))
   const a = document.createElement('a')
   a.href = href
@@ -870,6 +960,7 @@ async function update(change, next = screen, reset = false, message = '') {
   if (sheet.open) closeSheet()
   draw(next, reset)
   if (message) toast(message)
+  return true
 }
 function unlock(unsealed) {
   credentials = unsealed.credentials
@@ -908,6 +999,21 @@ async function execute(fn) {
 
 async function submit(form) {
   const rev = revision
+  if (native && form.id === 'reminder-form') {
+    try {
+      await device().setReminder({ time: $('#reminder-time').value, lang })
+      closeSheet()
+      toast(t('Hatırlatıcı kaydedildi.', 'Reminder saved.'))
+    } catch {
+      warn(
+        t(
+          'iPhone ayarlarında bildirim iznini kontrol et.',
+          'Check notification permissions in iPhone Settings.',
+        ),
+      )
+    }
+    return
+  }
   if (form.id === 'unlock-form') {
     let decrypted
     try {
@@ -939,7 +1045,7 @@ async function submit(form) {
   }
   if (form.id === 'restore-form') {
     const file = $('#backup-file').files[0]
-    if (vault || book.sessions.length || !file || file.size > maxBytes)
+    if (vault || book.sessions.length || book.equipment?.length || !file || file.size > maxBytes)
       return warn(t('Yedek dosyası uygun değil.', 'Invalid backup file.'))
     let result
     try {
@@ -972,6 +1078,7 @@ async function submit(form) {
     draw('home')
     toast(t('Günlük silindi.', 'Journal deleted.'))
   }
+  if (form.id === 'gear-form' && book) return coach.saveGear(form)
   if (form.id === 'review-form') return coach.confirmReview(form)
   if (form.id === 'plan-form') {
     const data = new FormData(form)
@@ -1049,6 +1156,60 @@ async function handle(el) {
   if (a === 'clear') return showDelete()
   if (!book) return
   if (await coach.handle(el)) return
+  if (native && a === 'quick-help') {
+    pop(
+      t('Yardım ve gizlilik', 'Help and privacy'),
+      text(
+        t(
+          'Bu beta internet olmadan çalışır. Antrenman kayıtlarını saklamak için Cihaza kaydet ile parola oluştur. Parola kurtarılamaz.',
+          'This beta works offline. Choose Save on device and create a passphrase to keep your workouts. Lost passphrases cannot be recovered.',
+        ),
+      ) +
+        text(
+          t(
+            'Ayarlar bölümünde şifreli yedek alabilir veya günlüğü silebilirsin. Yedekler ve CSV dosyaları ayrıca silinir. Telefon değiştirmeden önce yedek al.',
+            'Use Settings to back up or delete the journal. Delete exports and backups separately. Back up before switching phones.',
+          ),
+        ) +
+        text(
+          t(
+            'Sağlık tavsiyesi sunmaz. Ağrı hissedersen dur. TestFlight üzerinden geri bildirim verirken kişisel bilgi ve antrenman verilerini paylaşma.',
+            'This is not medical advice. Stop if you feel pain. Keep personal data and logs out of TestFlight feedback.',
+          ),
+        ) +
+        pill('close', t('Anladım', 'Done'), 'Check'),
+    )
+    return
+  }
+  if (native && a === 'reminder') {
+    const notification = await device().reminderStatus()
+    pop(
+      t('Antrenman hatırlatıcısı', 'Workout reminder'),
+      text(
+        t(
+          'Seçtiğin saatte her gün bu cihazda bir bildirim al. İlk kurulumda iOS izin ister.',
+          'Get a daily reminder on this device at your chosen time. iOS asks for permission on first use.',
+        ),
+      ) +
+        '<form id="reminder-form"><label class="field" for="reminder-time">' +
+        t('Saat', 'Time') +
+        '</label><input type="time" id="reminder-time" required value="' +
+        (notification.time || '18:30') +
+        '"><button class="primary">' +
+        t('Hatırlatıcıyı kaydet', 'Save reminder') +
+        '</button></form>' +
+        (notification.time
+          ? actions('stop-reminder', t('Hatırlatıcıyı kapat', 'Turn off reminder'), 'soft')
+          : ''),
+    )
+    return
+  }
+  if (native && a === 'stop-reminder') {
+    await device().stopReminder()
+    closeSheet()
+    toast(t('Hatırlatıcı kapatıldı.', 'Reminder off.'))
+    return
+  }
   if (a === 'manual') return plan(true)
   if (Object.hasOwn(sections, a)) {
     if (a === 'home') day = dateToday = today()
@@ -1074,13 +1235,19 @@ async function handle(el) {
     else if (day <= today()) await update((_, b) => b.sessions.push(makeWorkout(b, day)), 'workout', true)
     return
   }
-  if (a === 'swap' && !s.moves[s.focus].sets.some((l) => l.checked)) return swap()
-  if (a === 'replace') {
-    await update((entry, b) => {
-      const m = makeMovement(b, day, el.dataset.id, entry.goal, entry.moves[entry.focus].sets.length)
-      entry.moves[entry.focus] = m
-    })
-    return
+  if (a === 'add-move' && canAdd()) return coach.openPicker('add')
+  if (a === 'swap' && !s.moves[s.focus].sets.some((l) => l.checked)) return coach.openPicker('swap')
+  if (a === 'replace' || a === 'append')
+    return update((entry, b) => putInWorkout(entry, b, el.dataset.id, a === 'replace'), 'workout', true)
+  if (a === 'remove-move' && s.moves.length > 1 && !s.moves[s.focus].sets.some((l) => l.checked)) {
+    return update(
+      (entry) => {
+        entry.moves.splice(entry.focus, 1)
+        entry.focus = Math.min(entry.focus, entry.moves.length - 1)
+      },
+      'workout',
+      true,
+    )
   }
   if (a === 'focus' || a === 'next') {
     await update((entry) => (entry.focus = a === 'next' ? entry.focus + 1 : n), 'workout', true)
@@ -1099,9 +1266,10 @@ async function handle(el) {
       (entry) => {
         const m = entry.moves[entry.focus]
         Object.assign(m.sets[n], data, { checked: !checked })
-        if (!checked && entry.mode === 'gym')
+        if (!checked && entry.mode === 'gym' && data.kg !== undefined)
           for (const l of m.sets.slice(n + 1)) if (!l.checked && l.kg === null) l.kg = data.kg
-        entry.until = checked || !book.plan.rest ? 0 : Date.now() + book.plan.rest * 1000
+        entry.until =
+          checked || data.minutes !== undefined || !book.plan.rest ? 0 : Date.now() + book.plan.rest * 1000
       },
       screen,
       false,
@@ -1179,7 +1347,7 @@ async function handle(el) {
   }
   if (a === 'backup' && vault)
     return download(JSON.stringify(vault), 'Ascra-' + today() + '.ascra', 'application/octet-stream')
-  if (a === 'restore' && !vault && !book.sessions.length) {
+  if (a === 'restore' && !vault && !book.sessions.length && !book.equipment?.length) {
     pop(
       t('Yedekten yükle', 'Restore backup'),
       text(
@@ -1204,24 +1372,24 @@ async function handle(el) {
       t('Şifresiz indir', 'Download unencrypted'),
     )
   if (a === 'export') {
-    download(exportCSV(book, lang), 'Ascra-' + today() + '.csv', 'text/csv;charset=utf-8')
+    await download(exportCSV(book, lang), 'Ascra-' + today() + '.csv', 'text/csv;charset=utf-8')
     closeSheet()
     return
   }
   if (a === 'lang') {
-    if (!vault && (book.program || book.sessions.length))
+    if (!vault && (book.program || book.equipment?.length || book.sessions.length))
       return confirmChoice(
         t('Dil değiştirilsin mi?', 'Change language?'),
         copy.temporary,
         'change-lang',
         t('Kaydetmeden geç', 'Switch without saving'),
       )
-    location.assign(t('/journal', '/tr/journal'))
+    location.assign(changeLanguageUrl)
     return
   }
   if (a === 'change-lang') {
     book = emptyBook()
-    location.assign(t('/journal', '/tr/journal'))
+    location.assign(changeLanguageUrl)
     return
   }
   if (a === 'offline')
@@ -1318,7 +1486,10 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 window.addEventListener('beforeunload', (e) => {
-  if (!vault && (book?.program || book?.sessions.some((s) => completedSets(s).length))) {
+  if (
+    !vault &&
+    (book?.program || book?.equipment?.length || book?.sessions.some((s) => completedSets(s).length))
+  ) {
     e.preventDefault()
     e.returnValue = true
   }

@@ -36,7 +36,7 @@ test('Yalnızca işaretli setler sayılır, son tamamlanan antrenman ağırlığ
   draft.moves[0].sets[0] = { kg: 24, reps: 5, checked: true }
   b.sessions.push(draft)
   assert.deepEqual(previous(b, 'goblet', '2026-01-07'), [{ kg: 22.5, reps: 8, checked: true }])
-  assert.deepEqual(statistics(b.sessions, '2026-01-11'), { count: 1, sets: 2, reps: 13, volume: 300 })
+  assert.deepEqual(statistics(b.sessions, '2026-01-11'), { count: 1, sets: 2, reps: 13, volume: 300, minutes: 0 })
   assert.equal(statistics(b.sessions, '2026-01-12').volume, 0)
   assert.match(exportCSV(b, 'tr'), /22.5,8,Tamamlandı/)
   assert.match(exportCSV(b, 'en'), /24,5,In progress/)

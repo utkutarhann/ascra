@@ -1,3 +1,4 @@
+import { extra, personal } from './gym.js'
 // The first date anchors a seven-day cycle. UTC arithmetic avoids DST drift.
 const dayMs = 86400000
 const offset = (from, to) => (Date.parse(to) - Date.parse(from)) / dayMs
@@ -41,6 +42,8 @@ function uniform(move, kg) {
 // No biometrics or inference about readiness. A gap, a set change or a change of
 // weight/goal resets the comparison. Incomplete or mixed sets never trigger an increase.
 export function proposal(book, s, id, now, forDay = null) {
+  // Only the original illustrated movements have calibrated progression rules.
+  if (extra(id) || personal(book, id)) return null
   const m = exercise(s, id)
   if (
     !s.done ||
