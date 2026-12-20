@@ -729,3 +729,34 @@ details[open] > .schedule-row .icon {
     overflow: visible;
   }
 }
+
+.name-toggle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  background: #101316;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.name-toggle button {
+  font-size: 12px;
+  font-weight: 640;
+  min-width: 40px;
+  min-height: 36px;
+  border-radius: 10px;
+  color: #c6c9cc;
+}
+.name-toggle button[aria-pressed='true'] {
+  color: var(--lime);
+  background: #30353a;
+}
+.gym-meta {
+  padding: 4px 0;
+  flex-wrap: wrap;
+}
+.gym-meta .catalog-count {
+  padding: 6px 0;
+  flex: 1;
+  min-width: 75px;
+}

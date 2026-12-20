@@ -23,69 +23,73 @@ import { commit, keyFor, loadVault, openBook, seal, maxBytes } from './vault.js'
 
 const native = document.body.hasAttribute('data-iphone')
 const device = () => window.Capacitor?.Plugins?.AscraDevice
-const lang = document.documentElement.lang
-const tr = lang === 'tr',
-  t = (a, b) => (tr ? a : b)
+let lang = document.documentElement.lang
+let tr = lang === 'tr'
+const t = (a, b) => (tr ? a : b)
 const $ = (s) => document.querySelector(s)
 const view = $('#workspace'),
   sheet = $('#sheet'),
   tabs = $('#j-tabs')
 const icons = $('#journal-icons').content
 const icon = (n) => icons.querySelector('[data-name="' + n + '"]').innerHTML
-const name = (id) => escapeText(moveName(book, id, lang))
+let nameLang = lang
+const name = (id) => escapeText(moveName(book, id, nameLang))
 const num = (n) => n.toLocaleString(tr ? 'tr-TR' : 'en-US', { maximumFractionDigits: 2 })
 const fmt = (date, opts = { day: 'numeric', month: 'short' }) =>
   new Date(date + 'T12:00:00').toLocaleDateString(tr ? 'tr-TR' : 'en-GB', opts)
 const longDate = (day) => fmt(day, { day: 'numeric', month: 'long', weekday: 'long' })
-const changeLanguageUrl = native ? t('/en.html', '/index.html') : t('/journal', '/tr/journal')
-const activeUrl = t('/tr/journal', '/journal')
-const sections = {
-  home: ['House', t('Bugün', 'Today')],
-  history: ['History', t('Geçmiş', 'History')],
-  insights: ['ChartNoAxesCombined', t('Gelişim', 'Progress')],
-  settings: ['Settings2', t('Ayarlar', 'Settings')],
+let activeUrl, sections, splits, venues, goals, copy
+function localize() {
+  activeUrl = t('/tr/journal', '/journal')
+  sections = {
+    home: ['House', t('Bugün', 'Today')],
+    history: ['History', t('Geçmiş', 'History')],
+    insights: ['ChartNoAxesCombined', t('Gelişim', 'Progress')],
+    settings: ['Settings2', t('Ayarlar', 'Settings')],
+  }
+  splits = {
+    full: t('Tüm vücut', 'Full body'),
+    upper: t('Üst vücut', 'Upper body'),
+    lower: t('Alt vücut', 'Lower body'),
+  }
+  venues = { gym: t('Spor salonu', 'Gym'), home: t('Ekipmansız', 'Bodyweight') }
+  goals = {
+    8: t('Kuvvet', 'Strength'),
+    10: t('Kas gelişimi', 'Muscle growth'),
+    12: t('Dayanıklılık', 'Endurance'),
+  }
+  copy = {
+    set: t('set', 'sets'),
+    rep: t('tekrar', 'reps'),
+    cancel: t('Vazgeç', 'Cancel'),
+    save: t('Kaydet', 'Save'),
+    device: t('Cihaza kaydet', 'Save on device'),
+    lock: t('Kilitle', 'Lock'),
+    start: t('Antrenmana başla', 'Start workout'),
+    resume: t('Devam et', 'Resume workout'),
+    done: t('Tamamlandı', 'Finished'),
+    draft: t('Devam ediyor', 'In progress'),
+    temporary: t(
+      'Geçici mod. Sayfayı yenilersen kayıtların silinir.',
+      'Temporary mode. Reloading clears your entries.',
+    ),
+    noStorage: t(
+      'Tarayıcı güvenli kayıt alanına erişemiyor. Kayıtlar geçici.',
+      'Secure storage is unavailable. Entries are temporary.',
+    ),
+    failure: t(
+      'Kayıt tamamlanamadı. Depolama alanını kontrol edip yeniden dene.',
+      'Could not save. Check your storage and try again.',
+    ),
+    password: t('Günlük parolası', 'Journal passphrase'),
+    delete: t('Sil', 'Delete'),
+    conflict: t(
+      'Günlük başka bir sekmede değişti. Son sürümü açmak için sayfayı yenile.',
+      'Another tab changed this journal. Reload to see the latest version.',
+    ),
+  }
 }
-const splits = {
-  full: t('Tüm vücut', 'Full body'),
-  upper: t('Üst vücut', 'Upper body'),
-  lower: t('Alt vücut', 'Lower body'),
-}
-const venues = { gym: t('Spor salonu', 'Gym'), home: t('Ekipmansız', 'Bodyweight') }
-const goals = {
-  8: t('Kuvvet', 'Strength'),
-  10: t('Kas gelişimi', 'Muscle growth'),
-  12: t('Dayanıklılık', 'Endurance'),
-}
-const copy = {
-  set: t('set', 'sets'),
-  rep: t('tekrar', 'reps'),
-  cancel: t('Vazgeç', 'Cancel'),
-  save: t('Kaydet', 'Save'),
-  device: t('Cihaza kaydet', 'Save on device'),
-  lock: t('Kilitle', 'Lock'),
-  start: t('Antrenmana başla', 'Start workout'),
-  resume: t('Devam et', 'Resume workout'),
-  done: t('Tamamlandı', 'Finished'),
-  draft: t('Devam ediyor', 'In progress'),
-  temporary: t(
-    'Geçici mod. Sayfayı yenilersen kayıtların silinir.',
-    'Temporary mode. Reloading clears your entries.',
-  ),
-  noStorage: t(
-    'Tarayıcı güvenli kayıt alanına erişemiyor. Kayıtlar geçici.',
-    'Secure storage is unavailable. Entries are temporary.',
-  ),
-  failure: t(
-    'Kayıt tamamlanamadı. Depolama alanını kontrol edip yeniden dene.',
-    'Could not save. Check your storage and try again.',
-  ),
-  password: t('Günlük parolası', 'Journal passphrase'),
-  delete: t('Sil', 'Delete'),
-  conflict: t(
-    'Günlük başka bir sekmede değişti. Son sürümü açmak için sayfayı yenile.',
-    'Another tab changed this journal. Reload to see the latest version.',
-  ),
-}
+localize()
 let book,
   vault,
   credentials,
@@ -140,34 +144,69 @@ function putInWorkout(s, b, id, replace) {
   }
   insertMovement(b, s, id, replace)
 }
-const coach = createCoach({
-  canAdd,
-  putInWorkout,
-  warn,
-  t,
-  lang,
-  name,
-  fmt,
-  num,
-  goals,
-  venues,
-  splits,
-  icon,
-  actions,
-  pill,
-  text,
-  label,
-  card,
-  head,
-  pop,
-  formGroup,
-  update,
-  getBook: () => book,
-  current,
-  resetDay: () => {
-    day = dateToday = today()
-  },
-})
+let coach, coachEvents
+function startCoach() {
+  coachEvents?.abort()
+  coachEvents = new AbortController()
+  coach = createCoach({
+    signal: coachEvents.signal,
+    getNames: () => nameLang,
+    setNames: (lang) => {
+      nameLang = lang
+      draw(screen, false)
+    },
+    canAdd,
+    putInWorkout,
+    warn,
+    t,
+    lang,
+    name,
+    fmt,
+    num,
+    goals,
+    venues,
+    splits,
+    icon,
+    actions,
+    pill,
+    text,
+    label,
+    card,
+    head,
+    pop,
+    formGroup,
+    update,
+    getBook: () => book,
+    current,
+    resetDay: () => {
+      day = dateToday = today()
+    },
+  })
+}
+startCoach()
+function setLanguage(next) {
+  if (next === lang || !['tr', 'en'].includes(next)) return
+  lang = nameLang = next
+  tr = lang === 'tr'
+  document.documentElement.lang = lang
+  localize()
+  startCoach()
+  document.title = t('Antrenman günlüğü', 'Workout journal') + ' | Ascra'
+  const account = $('.account-access')
+  if (account) {
+    account.href = t('/tr/account', '/account')
+    account.setAttribute('aria-label', t('Hesabım · Yeni sekmede aç', 'Account · Opens in a new tab'))
+  }
+  if (!native) {
+    $('.j-top .logo').href = t('/tr', '/')
+    window.history.replaceState(null, '', activeUrl)
+    document.querySelector('link[rel=canonical]').href = activeUrl
+    document.querySelector('link[rel=manifest]').href = '/journal-' + lang + '.webmanifest'
+    offline = false
+    checkOffline()
+  }
+  draw(screen, false)
+}
 function toast(str) {
   clearTimeout(toastTimer)
   $('.toast').classList.toggle('announce-only', screen === 'workout')
@@ -433,6 +472,14 @@ function settings() {
     '<div class="journal-grid"><div class="col">' +
     card(
       head(t('Tercihler', 'Preferences')) +
+        (native && document.body.hasAttribute('data-account')
+          ? option(
+              'iphone-account',
+              'KeyRound',
+              t('Hesabım', 'My account'),
+              t('Giriş yap veya kayıt ol', 'Sign in or register'),
+            )
+          : '') +
         (native
           ? option(
               'reminder',
@@ -716,10 +763,35 @@ function draw(next = screen, reset = true) {
   const lock = next === 'locked'
   if (!lock && next !== 'workout' && next !== 'summary') backTo = next
   $('#j-controls').innerHTML = lock
-    ? '<a class="lang" href="' + changeLanguageUrl + '">' + icon('Globe2') + t('EN', 'TR') + '</a>'
-    : vault
-      ? actions('lock', icon('LockKeyhole') + copy.lock, 'storage saved')
-      : actions('protect', icon('LockKeyholeOpen') + copy.device, 'storage')
+    ? ''
+    : actions(
+        vault ? 'lock' : 'protect',
+        icon(vault ? 'LockKeyhole' : 'LockKeyholeOpen') +
+          '<span>' +
+          (vault ? copy.lock : copy.device) +
+          '</span>',
+        vault ? 'storage saved' : 'storage',
+        'aria-label="' + (vault ? copy.lock : copy.device) + '"',
+      )
+  $('#ui-language').innerHTML = ['tr', 'en']
+    .map((code) =>
+      actions(
+        'ui-language',
+        code === 'tr' ? 'TR' : 'ENG',
+        '',
+        'lang="' +
+          code +
+          '" data-lang="' +
+          code +
+          '" aria-label="' +
+          (code === 'tr' ? 'TR · Türkçe' : 'ENG · English') +
+          '" aria-pressed="' +
+          (code === lang) +
+          '"',
+      ),
+    )
+    .join('')
+  $('#ui-language').setAttribute('aria-label', t('Dil seç', 'Language'))
   tabs.hidden = lock
   tabs.innerHTML = lock
     ? ''
@@ -1124,6 +1196,7 @@ async function handle(el) {
   const a = el.dataset.act,
     n = Number(el.dataset.n)
   const s = current()
+  if (a === 'ui-language') return setLanguage(el.dataset.lang)
   if (a === 'close') {
     closeSheet()
     return
@@ -1179,6 +1252,11 @@ async function handle(el) {
         ) +
         pill('close', t('Anladım', 'Done'), 'Check'),
     )
+    return
+  }
+  if (native && a === 'iphone-account' && document.body.hasAttribute('data-account')) {
+    if (!vault && (book.sessions.length || book.program || book.equipment?.length)) return protect()
+    location.assign(t('/account-tr.html', '/account-en.html'))
     return
   }
   if (native && a === 'reminder') {
@@ -1376,22 +1454,7 @@ async function handle(el) {
     closeSheet()
     return
   }
-  if (a === 'lang') {
-    if (!vault && (book.program || book.equipment?.length || book.sessions.length))
-      return confirmChoice(
-        t('Dil değiştirilsin mi?', 'Change language?'),
-        copy.temporary,
-        'change-lang',
-        t('Kaydetmeden geç', 'Switch without saving'),
-      )
-    location.assign(changeLanguageUrl)
-    return
-  }
-  if (a === 'change-lang') {
-    book = emptyBook()
-    location.assign(changeLanguageUrl)
-    return
-  }
+  if (a === 'lang') return setLanguage(tr ? 'en' : 'tr')
   if (a === 'offline')
     return confirmChoice(
       offline
@@ -1439,6 +1502,7 @@ document.addEventListener('click', (event) => {
         (v) =>
           v.dataset.act === el.dataset.act &&
           v.dataset.n === el.dataset.n &&
+          v.dataset.lang === el.dataset.lang &&
           v.dataset.day === el.dataset.day &&
           v.dataset.filter === el.dataset.filter,
       )
@@ -1511,10 +1575,16 @@ setInterval(() => {
   tick()
 }, 500)
 load()
-navigator.serviceWorker
-  ?.getRegistration(activeUrl)
-  .then((r) => {
-    offline = Boolean(r?.active && r.scope === location.origin + activeUrl)
-    if (screen === 'settings') draw(screen, false)
-  })
-  .catch(() => {})
+function checkOffline() {
+  const url = activeUrl
+  if (native) return
+  navigator.serviceWorker
+    ?.getRegistration(url)
+    .then((r) => {
+      if (url !== activeUrl) return
+      offline = Boolean(r?.active && r.scope === location.origin + activeUrl)
+      if (screen === 'settings') draw(screen, false)
+    })
+    .catch(() => {})
+}
+checkOffline()

@@ -65,8 +65,8 @@ export function render(id, lang, cfg) {
   const header = `<a href="#main" class="skip">${t('İçeriğe geç', 'Skip to content')}</a><header><div class="wrap header-inner">${logo}
     <nav id="main-nav" aria-label="${t('Ana menü', 'Main menu')}">${nav}${a('support', null, 'mob')}</nav>
     <div class="actions">
-      <details class="languages"><summary aria-label="${t('TR · Dil seç', 'EN · Choose language')}">${icon('Globe2')} ${lang.toUpperCase()} ${icon('ChevronDown')}</summary>
-        <div><a lang="${other}" hreflang="${other}" href="${alt}">${t('English', 'Türkçe')} ${icon('ArrowUpRight')}</a></div>
+      <details class="languages"><summary aria-label="${t('TR · Dil seç', 'ENG · Choose language')}">${icon('Globe2')} ${t('TR','ENG')} ${icon('ChevronDown')}</summary>
+        <div><a lang="${other}" hreflang="${other}" href="${alt}">${t('ENG · English', 'TR · Türkçe')} ${icon('ArrowUpRight')}</a></div>
       </details>
       <a class="pill head-cta" href="${cfg.store ? download : link('journal')}">${cfg.store ? apple : icon('NotebookPen')} ${cfg.store ? t('App Store’dan indir', 'Download') : t('Günlüğüm', 'My journal')} ${icon('ArrowUpRight')}</a>
       <button class="menu mob" type="button" aria-label="${t('Menü', 'Menu')}" aria-expanded="false" aria-controls="main-nav">${icon('Menu')}${icon('X')}</button>

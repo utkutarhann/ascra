@@ -17,6 +17,7 @@ import { defaultDays, routineFor, setCount, activate, proposal, decide } from '.
 
 // The journal owns persistence. Dialog drafts never write to it until confirmation.
 export function createCoach({
+  signal,
   t,
   lang,
   name,
@@ -36,6 +37,8 @@ export function createCoach({
   formGroup,
   update,
   getBook,
+  getNames,
+  setNames,
   canAdd,
   putInWorkout,
   warn,
@@ -63,9 +66,13 @@ export function createCoach({
     search = ''
     libraryY = 0
   }
-  sheet.addEventListener('close', () => {
-    if (!sheet.open) clear()
-  })
+  sheet.addEventListener(
+    'close',
+    () => {
+      if (!sheet.open) clear()
+    },
+    { signal },
+  )
   function tile(book) {
     const p = book.program
     return actions(
@@ -309,7 +316,9 @@ export function createCoach({
   const mine = (id) => personal(getBook(), id)
   const category = (id) => extra(id) || mine(id)
   const picture = (id) => (category(id) ? machineArt(extra(id)?.art || 'personal') : illustration(id))
-  const tag = (id) => (mine(id) ? escapeText(mine(id).gear) : (extra(id)?.gear[idx] ?? guides[id][idx]))
+  const equipmentIndex = () => (getNames() === 'tr' ? 0 : 1)
+  const tag = (id) =>
+    mine(id) ? escapeText(mine(id).gear) : (extra(id)?.gear[equipmentIndex()] ?? guides[id][equipmentIndex()])
   const focus = (id) => (category(id) ? groups[category(id).group][idx] : guides[id][idx + 2])
   const mode = (id) => movements[id]?.[2] ?? 'gym'
   const labelTrack = (item) => tracks[item.track][idx]
@@ -452,6 +461,28 @@ export function createCoach({
         (homeOnly ? '' : actions('new-gear', icon('Plus') + t('Alet ekle', 'New gear'), 'new-gear')) +
         '</div>' +
         '<div class="gym-meta"><div role="status" class="catalog-count"></div>' +
+        '<div class="name-toggle" role="group" aria-label="' +
+        t('Alet isimleri', 'Equipment names') +
+        '">' +
+        ['tr', 'en']
+          .map((code) =>
+            actions(
+              'name-lang',
+              code === 'tr' ? 'TR' : 'ENG',
+              '',
+              'data-lang="' +
+                code +
+                '" aria-label="' +
+                (code === 'tr' ? 'TR' : 'ENG') +
+                ' · ' +
+                t('Alet isimleri', 'Equipment names') +
+                '" aria-pressed="' +
+                (code === getNames()) +
+                '"',
+            ),
+          )
+          .join('') +
+        '</div>' +
         (archive
           ? actions(
               'toggle-archive',
@@ -931,14 +962,18 @@ export function createCoach({
       t('Hedef onaylandı.', 'Target accepted.'),
     )
   }
-  sheet.addEventListener('input', ({ target: el }) => {
-    if (el.id === 'find-exercise') {
-      search = el.value
-      results()
-    }
-    if (el.id === 'adult') sheet.querySelector('[data-act=activate]').disabled = !el.checked
-    if (el.name === 'kg') el.setCustomValidity('')
-  })
+  sheet.addEventListener(
+    'input',
+    ({ target: el }) => {
+      if (el.id === 'find-exercise') {
+        search = el.value
+        results()
+      }
+      if (el.id === 'adult') sheet.querySelector('[data-act=activate]').disabled = !el.checked
+      if (el.name === 'kg') el.setCustomValidity('')
+    },
+    { signal },
+  )
   async function handle(el) {
     const { act, id, from } = el.dataset
     switch (act) {
@@ -983,6 +1018,16 @@ export function createCoach({
       case 'schedule':
         schedule()
         break
+      case 'name-lang': {
+        const list = sheet.querySelector('.catalog-items')
+        const y = list.scrollTop
+        setNames(el.dataset.lang)
+        for (const button of sheet.querySelectorAll('[data-act=name-lang]'))
+          button.setAttribute('aria-pressed', String(el === button))
+        results()
+        list.scrollTop = y
+        break
+      }
       case 'my-gym':
         clear()
         filter = 'mine'

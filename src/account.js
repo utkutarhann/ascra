@@ -1,3 +1,4 @@
+import { api } from './account-api.js'
 const $ = (q) => document.querySelector(q)
 const tr = document.documentElement.lang === 'tr'
 const t = (a, b) => (tr ? a : b)
@@ -43,6 +44,11 @@ const updates = typeof BroadcastChannel === 'function' ? new BroadcastChannel('a
 let state = 'loading'
 function display(next, title, description, focus = true) {
   state = next
+  const registering = next === 'identify' && intent === 'register'
+  $('#register-stories').hidden = !registering
+  $('.account-cover').hidden = registering
+  document.body.classList.toggle('creating', registering)
+  resetStoryClock()
   identify.hidden = next !== 'identify'
   verify.hidden = next !== 'verify'
   profile.hidden = next !== 'profile'
@@ -64,19 +70,6 @@ function announce(message) {
   error.textContent = message
   error.hidden = !message
   if (message) error.focus()
-}
-async function api(path, data) {
-  const res = await fetch('/api/auth/' + path, {
-    method: data ? 'POST' : 'GET',
-    credentials: 'same-origin',
-    cache: 'no-store',
-    redirect: 'error',
-    signal: AbortSignal.timeout(12500),
-    ...(data ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) } : {}),
-  })
-  const result = await res.json()
-  if (!res.ok) throw result
-  return result
 }
 function countdown() {
   if (state !== 'verify') return
@@ -318,4 +311,70 @@ setInterval(() => {
   countdown()
   if (!busy && state === 'profile' && Date.now() >= config.account.expiresAt) run(refresh)
 }, 1000)
+
+const stories = $('#register-stories')
+const slides = [...stories.querySelectorAll('.story-slide')]
+const pauseStory = $('#story-pause')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+let playing = !reduced.matches,
+  currentSlide = 0,
+  storyTimer,
+  swipeStart
+function resetStoryClock() {
+  clearTimeout(storyTimer)
+  if (playing && !stories.hidden && !document.hidden)
+    storyTimer = setTimeout(() => showSlide(currentSlide + 1), 6500)
+  pauseStory.setAttribute(
+    'aria-label',
+    playing ? t('Geçişleri duraklat', 'Pause slideshow') : t('Geçişleri oynat', 'Play slideshow'),
+  )
+  pauseStory.classList.toggle('paused', !playing)
+}
+function showSlide(n, manual = false) {
+  if (manual) playing = false
+  currentSlide = (n + slides.length) % slides.length
+  slides.forEach((slide, i) => {
+    slide.hidden = i !== currentSlide
+    stories.querySelector('[data-slide="' + i + '"]').setAttribute('aria-pressed', String(i === currentSlide))
+  })
+  stories.dataset.index = currentSlide
+  resetStoryClock()
+}
+for (const button of stories.querySelectorAll('[data-slide]'))
+  button.onclick = () => showSlide(+button.dataset.slide, true)
+$('#story-prev').onclick = () => showSlide(currentSlide - 1, true)
+$('#story-next').onclick = () => showSlide(currentSlide + 1, true)
+pauseStory.onclick = () => {
+  playing = !playing
+  resetStoryClock()
+}
+reduced.addEventListener('change', () => {
+  playing = !reduced.matches
+  resetStoryClock()
+})
+stories.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault()
+    showSlide(currentSlide + (e.key === 'ArrowRight' ? 1 : -1), true)
+  }
+})
+stories.addEventListener(
+  'touchstart',
+  (e) => {
+    swipeStart = e.touches[0]
+  },
+  { passive: true },
+)
+stories.addEventListener(
+  'touchend',
+  (e) => {
+    if (!swipeStart) return
+    const dx = e.changedTouches[0].clientX - swipeStart.clientX
+    const dy = e.changedTouches[0].clientY - swipeStart.clientY
+    if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) showSlide(currentSlide + (dx < 0 ? 1 : -1), true)
+    swipeStart = null
+  },
+  { passive: true },
+)
+document.addEventListener('visibilitychange', resetStoryClock)
 run(refresh)

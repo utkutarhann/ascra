@@ -60,6 +60,8 @@ final class JournalController: CAPBridgeViewController {
             const count = document.querySelectorAll('.catalog-items button').length;
             if (count < 122) return 'library-failed';
             if (!window.Capacitor?.Plugins?.AscraDevice) return 'bridge-failed';
+            const account = await window.Capacitor.Plugins.AscraAccount.action({path: 'status'});
+            if (account.mode !== 'off' || account.channels.length) return 'account-config-failed';
             if (!crypto.subtle || !indexedDB) return 'crypto-unavailable';
             const store = await import('/vault.js');
             const model = await import('/journal-model.js');
@@ -86,6 +88,7 @@ final class JournalController: CAPBridgeViewController {
     #endif
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AscraDevice())
+        bridge?.registerPluginInstance(AscraAccount())
     }
 }
 

@@ -1,14 +1,16 @@
+import { registration } from './registration.mjs'
 import { icon, mark } from './graphics.mjs'
 
-export function accountHTML(t, link, alt) {
+export function accountHTML(t, link, alt, native = false) {
   const submit = (label) =>
     '<button class="send" type="submit"><span>' + label + '</span>' + icon('ArrowRight') + '</button>'
   return `<div class="account-wrap">
   <div class="account-head">
     <a href="${link('home')}" class="logo">${mark}Ascra</a>
-    <a class="locale" href="${alt}" lang="${t('en', 'tr')}">${icon('Globe2')}${t('EN', 'TR')}</a>
+    <div class="locale-pair" role="group" aria-label="${t('Dil seç', 'Choose language')}">${['tr', 'en'].map((l) => (l === t('tr', 'en') ? '<span aria-current="true">' + (l === 'tr' ? 'TR' : 'ENG') + '</span>' : '<a class="locale" href="' + alt + '" lang="' + l + '">' + (l === 'tr' ? 'TR' : 'ENG') + '</a>')).join('')}</div>
   </div>
   <div class="account-grid">
+   ${registration(t)}
    <aside class="account-cover" aria-hidden="true">
     <div><span>${icon('Activity')} Ascra</span><strong>${t('Her tekrar<br>bir adım.', 'Every rep<br>counts.')}</strong></div>
    </aside>
@@ -42,7 +44,7 @@ export function accountHTML(t, link, alt) {
     </form>
     <div id="profile" hidden>
      <div class="verified">${icon('CircleCheck')}<span><b id="masked"></b><small id="verified-label"></small></span></div>
-     <p>${t('Antrenmanların bu tarayıcıda kalır. Şifreli günlüğünü kendi parolanla açabilirsin.', 'Workouts stay in this browser. Your encrypted journal opens with its own passphrase.')}</p>
+     <p>${native ? t('Antrenmanların bu cihazda kalır. Şifreli günlüğünü kendi parolanla açabilirsin.', 'Workouts stay on this device. Your encrypted journal opens with its own passphrase.') : t('Antrenmanların bu tarayıcıda kalır. Şifreli günlüğünü kendi parolanla açabilirsin.', 'Workouts stay in this browser. Your encrypted journal opens with its own passphrase.')}</p>
      <a class="send" href="${link('journal')}">${t('Günlüğümü aç', 'Open my journal')}${icon('ArrowRight')}</a>
      <button type="button" class="subtle" id="logout">${icon('LogOut')}${t('Çıkış yap', 'Sign out')}</button>
     </div>
@@ -50,6 +52,6 @@ export function accountHTML(t, link, alt) {
     <a id="guest-link" href="${link('journal')}">${icon('NotebookPen')}${t('Hesapsız devam et', 'Continue without an account')}</a>
    </section>
   </div>
-  <div class="account-foot"><a href="${link('home')}">${icon('ArrowLeft')}${t('Ana sayfa', 'Home')}</a><a href="${link('support')}">${t('Yardım al', 'Get help')}</a></div>
+  <div class="account-foot"><a href="${link('home')}">${icon('ArrowLeft')}${native ? t('Günlüğe dön', 'Back to journal') : t('Ana sayfa', 'Home')}</a><a href="${link('support')}">${native ? t('Yardım ve gizlilik', 'Help and privacy') : t('Yardım al', 'Get help')}</a></div>
  </div>`
 }

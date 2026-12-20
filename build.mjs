@@ -24,6 +24,7 @@ const journalFiles = [
 ]
 for (const file of [
   'account.js',
+  'account-api.js',
   'account.css',
   'site.js',
   'site.css',
@@ -173,6 +174,7 @@ for (const f of [
   'inter-ext.woff2',
   'site.js',
   'account.js',
+  'account-api.js',
   'account.css',
   'site.css',
   'demo.js',

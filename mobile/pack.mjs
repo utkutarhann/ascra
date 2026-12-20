@@ -1,5 +1,7 @@
 // Build a self-contained iPhone journal. No remote WebView, API proxy or test credentials.
 import { mkdir, writeFile, copyFile, readFile, readdir } from 'node:fs/promises'
+import { authConfig } from '../lib/auth.mjs'
+import { accountHTML } from '../src/account.mjs'
 import { journalHTML } from '../src/journal.mjs'
 import { symbol } from '../src/graphics.mjs'
 import sharp from 'sharp'
@@ -7,6 +9,8 @@ import sharp from 'sharp'
 const out = 'mobile-dist/'
 await mkdir(out, { recursive: true })
 const assets = [
+  'account.js',
+  'account.css',
   'journal.js',
   'journal-model.js',
   'training.js',
@@ -26,6 +30,19 @@ const assets = [
   'icon.svg',
 ]
 for (const item of assets) await copyFile('dist/' + item, out + item)
+const enabled = process.env.AUTH_EMAIL_ENABLED === '1' || process.env.AUTH_SMS_ENABLED === '1'
+let provider = {}
+if (enabled) {
+  const { url, key, channels } = authConfig({
+    ...process.env,
+    AUTH_MODE: 'supabase',
+    SITE_ORIGIN: 'https://localhost',
+  })
+  provider = { url, key, channels }
+}
+await writeFile(out + 'provider.json', JSON.stringify(provider))
+await copyFile('mobile/account-api.js', out + 'account-api.js')
+const bundled = [...assets, 'account-api.js', 'provider.json']
 const csp =
   "default-src 'none'; base-uri 'none'; connect-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; font-src 'self'; form-action 'self'; object-src 'none'"
 for (const lang of ['tr', 'en']) {
@@ -41,13 +58,56 @@ for (const lang of ['tr', 'en']) {
     lang +
     '"><head>' +
     head +
-    '</head><body data-iphone class="journal"><main id="main">' +
+    '</head><body data-iphone' +
+    (enabled ? ' data-account' : '') +
+    ' class="journal" ><main id="main">' +
     journalHTML(t, '/', true) +
     '</main></body></html>'
-  await writeFile(out + t('index.html', 'en.html'), html)
+  const journal = t('index.html', 'en.html'),
+    account = 'account-' + lang + '.html',
+    privacy = 'privacy-' + lang + '.html'
+  bundled.push(journal, account, privacy)
+  await writeFile(out + journal, html)
+  const sheet =
+    '<!doctype html><html lang="' +
+    lang +
+    '"><head>' +
+    head.split('<link rel="stylesheet" href="/journal.css">')[0] +
+    '<link rel="stylesheet" href="/account.css">'
+  const end = '</main></body></html>'
+  const link = (key) => '/' + (['policy', 'support'].includes(key) ? privacy : journal)
+  await writeFile(
+    out + account,
+    sheet +
+      '<script type="module" src="/account.js"></script></head><body data-iphone class="account"><main id="main">' +
+      accountHTML(t, link, t('/account-en.html', '/account-tr.html'), true) +
+      end,
+  )
+  await writeFile(
+    out + privacy,
+    sheet +
+      '</head><body class="account"><main class="account-wrap"><div class="account-panel"><h1>' +
+      t('Yardım ve gizlilik', 'Help and privacy') +
+      '</h1><p>' +
+      t(
+        'Hesap isteğe bağlı. Kod istediğinde e-posta adresin veya Türkiye cep telefonu numaran doğrulama için Supabase’e ve iletim sağlayıcısına gönderilir. Kodu kimseyle paylaşma. Kod gelmediyse bilgini kontrol edip bir dakika sonra yeniden dene.',
+        'An account is optional. When you request a code, Supabase and the delivery provider process your email or Turkish mobile number for verification. Keep your code private. If it does not arrive, check your details and retry in one minute.',
+      ) +
+      '</p><p>' +
+      t(
+        'Oturum iOS Anahtar Zinciri’nde tutulur. Çıkış yapmak bu cihazdaki oturumu siler. Günlüğün hesabından ayrıdır. Antrenmanların sunucuya gönderilmez. Yerel kayıtları Ayarlar bölümünden silebilirsin.',
+        'Your session is stored in iOS Keychain. Signing out removes the local session. The journal is separate from your account. Workouts stay on this device. Delete local data in Settings.',
+      ) +
+      '</p><a class="send" href="/' +
+      account +
+      '">' +
+      t('Hesaba dön', 'Back to account') +
+      '</a></div>' +
+      end,
+  )
 }
 for (const file of await readdir(out)) {
-  if (![...assets, 'index.html', 'en.html'].includes(file)) throw Error('Unexpected mobile asset: ' + file)
+  if (!bundled.includes(file)) throw Error('Unexpected mobile asset: ' + file)
   if (
     /\.(js|html|css)$/.test(file) &&
     /sb_secret_|sb_publishable_|preview\.chatgpt\.site|\/api\/auth\//.test(await readFile(out + file, 'utf8'))

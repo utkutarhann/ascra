@@ -1411,3 +1411,65 @@
     padding-inline: 8px;
   }
 }
+
+#ui-language {
+  display: flex;
+  align-items: center;
+  padding: 3px;
+  background: #171a1e;
+  border: 1px solid #ffffff24;
+  border-radius: 24px;
+  gap: 1px;
+}
+#ui-language button {
+  color: #b9bec5;
+  min-height: 36px;
+  min-width: 40px;
+  padding: 0 7px;
+  font-size: 12px;
+  font-weight: 660;
+  border-radius: 20px;
+}
+#ui-language [aria-pressed='true'] {
+  background: var(--lime);
+  color: #0d1007;
+}
+#j-controls:empty {
+  display: none;
+}
+@media (max-width: 480px), (min-width: 851px) and (max-width: 1110px) {
+  .journal-tools .storage span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+  .journal-tools .storage {
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    justify-content: center;
+  }
+  .journal-tools {
+    gap: 6px;
+  }
+}
+@media (max-width: 355px) {
+  .j-top {
+    padding-inline: 3%;
+  }
+  .journal-tools .storage,
+  .journal-tools .account-access {
+    width: 36px;
+    height: 36px;
+  }
+  #ui-language button {
+    min-width: 34px;
+    min-height: 33px;
+    padding: 0 6px;
+  }
+  .journal-tools {
+    gap: 5px;
+  }
+}
