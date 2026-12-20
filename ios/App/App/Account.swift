@@ -8,7 +8,7 @@ import Capacitor
 final class AscraAccount: CAPPlugin, CAPBridgedPlugin {
     let identifier = "AscraAccount"
     let jsName = "AscraAccount"
-    let pluginMethods = [CAPPluginMethod(name: "action", returnType: CAPPluginReturnPromise)]
+    let pluginMethods: [CAPPluginMethod] = [CAPPluginMethod(name: "action", returnType: CAPPluginReturnPromise)]
 
     private struct Config: Decodable {
         let url: String
