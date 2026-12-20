@@ -38,6 +38,52 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 }
 
 final class JournalController: CAPBridgeViewController {
+    #if targetEnvironment(simulator) && ASC_SMOKE
+    // This code is compiled only into the unsigned CI simulator build.
+    private var checking = false
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        if checking { return }
+        checking = true
+        probe(0)
+    }
+
+    private func probe(_ attempts: Int) {
+        let script = """
+        (() => {
+          if (window.ascraProbe) return window.ascraProbe;
+          if (!document.querySelector('.poster')) return 'waiting';
+          window.ascraProbe = 'waiting';
+          (async () => {
+            document.querySelector('[data-act=library]').click();
+            await new Promise(resolve => setTimeout(resolve, 150));
+            const count = document.querySelectorAll('.catalog-items button').length;
+            if (count < 122) return 'library-failed';
+            if (!window.Capacitor?.Plugins?.AscraDevice) return 'bridge-failed';
+            if (!crypto.subtle || !indexedDB) return 'crypto-unavailable';
+            const store = await import('/vault.js');
+            const model = await import('/journal-model.js');
+            const key = await store.keyFor('simulator-only-test');
+            const b = model.emptyBook();
+            b.sessions.push(model.makeWorkout(b, model.today()));
+            const sealed = await store.seal(b, key);
+            const opened = await store.openBook(sealed, 'simulator-only-test');
+            return opened.book.sessions.length === 1 ? 'passed' : 'vault-failed';
+          })().then(code => { window.ascraProbe = code }).catch(() => { window.ascraProbe = 'javascript-failed' });
+          return 'waiting';
+        })()
+        """
+        webView?.evaluateJavaScript(script) { [weak self] result, _ in
+            let state = result as? String ?? "waiting"
+            if state == "waiting" && attempts < 45 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.probe(attempts + 1) }
+                return
+            }
+            let directory = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            try? state.write(to: directory.appendingPathComponent("smoke.txt"), atomically: true, encoding: .utf8)
+        }
+    }
+    #endif
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(AscraDevice())
     }
