@@ -1,3 +1,4 @@
+import { lastSession, approved, setCount, routineFor } from './training.js'
 // Civil dates in the device timezone. Date arithmetic uses UTC to avoid DST shifts.
 const pad = (n) => String(n).padStart(2, '0')
 export const today = (now = new Date()) =>
@@ -70,27 +71,29 @@ export function statistics(sessions, day) {
 }
 export function previous(book, id, before) {
   return (
-    book.sessions
-      .filter(
-        (s) => s.done && s.day < before && s.moves.some((m) => m.id === id && m.sets.some((l) => l.checked)),
-      )
-      .sort((a, b) => b.day.localeCompare(a.day))[0]
+    lastSession(book, id, before)
       ?.moves.find((m) => m.id === id)
       .sets.filter((l) => l.checked) || []
   )
 }
-export function makeMovement(book, day, id) {
+export function makeMovement(book, day, id, goal = book.plan.goal, count = setCount(book.program, day)) {
   const last = previous(book, id, day)
+  const target = goal === book.plan.goal ? approved(book, id, day) : null
   return {
     id,
-    sets: Array.from({ length: 3 }, (_, i) => ({
+    sets: Array.from({ length: count }, (_, i) => ({
       checked: false,
-      kg: (last[i] || last.at(-1))?.kg ?? (movements[id][2] === 'home' ? 0 : null),
-      reps: book.plan.goal,
+      kg: target?.kg ?? (last[i] || last.at(-1))?.kg ?? (movements[id][2] === 'home' ? 0 : null),
+      reps: target?.reps ?? goal,
     })),
   }
 }
-export function makeWorkout(book, day, routine = book.plan.routine, mode = book.plan.mode) {
+export function makeWorkout(
+  book,
+  day,
+  routine = routineFor(book.program, day, book.plan.routine) ?? book.plan.routine,
+  mode = book.plan.mode,
+) {
   return {
     day,
     mode,
@@ -115,8 +118,13 @@ function shape(object, keys) {
 }
 const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 export function validate(book) {
-  shape(book, ['version', 'plan', 'sessions'])
-  ensure(book.version === 1 && Array.isArray(book.sessions) && book.sessions.length <= 6000)
+  shape(
+    book,
+    book?.version === 2
+      ? ['version', 'plan', 'sessions', 'program', 'decisions']
+      : ['version', 'plan', 'sessions'],
+  )
+  ensure([1, 2].includes(book.version) && Array.isArray(book.sessions) && book.sessions.length <= 6000)
   const p = book.plan
   shape(p, ['goal', 'days', 'mode', 'rest', 'routine'])
   ensure([8, 10, 12].includes(p.goal) && integer(p.days, 3, 6) && [0, 30, 60, 90, 120, 180].includes(p.rest))
@@ -168,6 +176,28 @@ export function validate(book) {
       }
     }
     ensure(!s.done || completedSets(s).length > 0)
+  }
+  if (book.version === 2) {
+    const v = book.program
+    if (v !== null) {
+      shape(v, ['start', 'slots', 'level'])
+      ensure(
+        typeof v.start === 'string' && /^20\d\d-\d\d-\d\d$/.test(v.start) && shift(v.start, 0) === v.start,
+      )
+      ensure(['new', 'regular'].includes(v.level) && Array.isArray(v.slots) && v.slots.length === p.days)
+      ensure(v.slots.every((value, i) => integer(value, 0, 6) && (!i || value > v.slots[i - 1])))
+    }
+    ensure(Array.isArray(book.decisions) && book.decisions.length <= Object.keys(movements).length)
+    const reviewed = new Set()
+    for (const d of book.decisions) {
+      shape(d, ['id', 'day', 'kg', 'reps', 'accepted'])
+      ensure(typeof d.id === 'string' && Object.hasOwn(movements, d.id) && !reviewed.has(d.id))
+      reviewed.add(d.id)
+      const source = book.sessions.find((s) => s.day === d.day && s.done)
+      ensure(source && source.moves.some((m) => m.id === d.id && m.sets.some((l) => l.checked)))
+      ensure(typeof d.accepted === 'boolean' && integer(d.reps, 1, 15))
+      ensure(typeof d.kg === 'number' && integer(d.kg * 4, 0, 2000) && (source.mode === 'gym' || d.kg === 0))
+    }
   }
   return book
 }

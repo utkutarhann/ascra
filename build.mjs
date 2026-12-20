@@ -10,7 +10,16 @@ const cfg = settings()
 const out = './dist/'
 await mkdir(out, { recursive: true })
 await cp('public', out, { recursive: true })
-const journalFiles = ['journal.js', 'journal-model.js', 'vault.js', 'journal.css']
+const journalFiles = [
+  'journal.js',
+  'journal-model.js',
+  'training.js',
+  'exercises.js',
+  'coach.js',
+  'coach.css',
+  'vault.js',
+  'journal.css',
+]
 for (const file of ['site.js', 'site.css', 'demo.js', 'demo.css', ...journalFiles]) {
   await copyFile('src/' + file, out + file)
 }

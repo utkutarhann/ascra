@@ -1,6 +1,6 @@
 {
   "name": "ascra-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,7 +11,7 @@
     "start": "node server.mjs",
     "dev": "npm run build && npm start",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm run build && npm test && node tests/browser.mjs && node tests/journal-browser.mjs"
+    "check": "npm run build && npm test && node tests/browser.mjs && node tests/journal-browser.mjs && node tests/coach-browser.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

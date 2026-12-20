@@ -188,9 +188,9 @@ export const articles = {
     ],
     [
       'Web günlüğü',
-      'Antrenmanlar ve günlük parolan sunucuya iletilmez. Geçici kayıtlar sayfayı yenileyince silinir. Cihaza kaydet seçeneği, planını ve kayıtlarını bu tarayıcıda şifreler. Site verilerini temizlemek veya Ayarlar bölümünden günlüğü silmek bu kopyayı kaldırır. İndirdiğin dosyaları ayrıca silmelisin. CSV dosyaları şifresizdir. Unutulan parola kurtarılamaz.',
+      'Plan ve hareket hedefleri bu cihazda kurallara göre hesaplanır. Antrenmanlar ve günlük parolan sunucuya iletilmez. Geçici kayıtlar sayfayı yenileyince silinir. Cihaza kaydet seçeneği, planını ve kayıtlarını bu tarayıcıda şifreler. Site verilerini temizlemek veya Ayarlar bölümünden günlüğü silmek bu kopyayı kaldırır. İndirdiğin dosyaları ayrıca silmelisin. CSV dosyaları şifresizdir. Unutulan parola kurtarılamaz.',
       'Web journal',
-      'Your workouts and journal passphrase stay on your device. Temporary entries disappear on reload. Save on device encrypts your plan and entries in this browser. Clearing site data or deleting your journal in Settings removes that copy. Delete any downloaded files separately. CSV files are unencrypted. A lost passphrase cannot be recovered.',
+      'Your plan and exercise targets are calculated on this device using preset rules. Your workouts and journal passphrase stay on your device. Temporary entries disappear on reload. Save on device encrypts your plan and entries in this browser. Clearing site data or deleting your journal in Settings removes that copy. Delete any downloaded files separately. CSV files are unencrypted. A lost passphrase cannot be recovered.',
     ],
     [
       'Uygulama verileri',

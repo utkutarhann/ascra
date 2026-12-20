@@ -4,12 +4,26 @@ Türkçe ana sayfa `/tr`, kişisel günlük `/tr/journal`, ürün demosu `/tr/de
 
 ## 1. Ürünü dene
 
+### 0.3.0 ile gelenler
+
+- **Günlüğüm → Planımı oluştur** üç adımda haftalık bir program hazırlar. Hedef, deneyim, ekipman, günler ve dinlenme süresi değiştirilebilir. Son ekranda antrenman günlerine dokunarak hareketleri, ekipmanı ve yaklaşık süreleri gör. 18 yaş ve üzeri olduğunu onayladıktan sonra **Planı uygula** düğmesini kullan. Önizlemeyi kapatırsan mevcut düzenin korunur.
+- **Haftalık programım** önümüzdeki yedi günü gösterir. Seçilen 3–6 gün her hafta tekrarlanır. Yeni başlayanlara iki, deneyimli kişilere üç set başlangıç değeri verilir. Dinlenme gününde isteğe bağlı ek antrenman girebilirsin. Sabit bir antrenman düzenine dönmek için **Ayarlar → Antrenman planı → Sabit plana geç** yolunu kullan. Programı yeniden oluşturmak daha önceki setleri korur ve bekleyen hedefleri sıfırlar.
+- **Ayarlar → Hareket rehberi** içinde 24 hareketin iki ayrı pozisyon çizimi, çalıştırdığı kaslar, ekipman ve uygulama adımları bulunur. Hareket, ekipman veya kas adıyla ara. Antrenmanda **Teknik** düğmesi ilgili rehberi açar. Çizimler projeye özgü SVG kodundan oluşturulur ve seçilen dilin çevrimdışı arayüzüne dahildir.
+- **Antrenman özeti → Sonraki antrenman** bölümünde bir harekete dokunarak öneri gerekçesini gör, değeri düşür, onayla ya da atla. Yeni kiloyu veya tekrar sayısını yalnızca onay verirsen aynı hareketin yeni setlerine taşır. Bu seçim, kaynak antrenmandan itibaren 21 gün boyunca ilk uygun yeni kayıt için geçerlidir. Kaynak antrenmanı yeniden açmak veya silmek bu seçimi kaldırır.
+- **Sürüm geçişi** sırasında 0.2.0 yedekleri açılabilir. Haftalık programa geçmek veya öneri kararı vermek, günlük içeriğini ikinci veri biçimine yükseltir. Bu biçim 0.2.0 ile açılamaz. Geri dönme ihtiyacı varsa eski yedeği ayrı tut. Çevrimdışı modda eski ekranları görüyorsan önce şifreli yedek al, çevrimiçi durumdayken günlüğün tüm sekmelerini kapatıp yeniden aç.
+
+### Öneri sınırları
+
+Hesaplama tamamen cihazda ve sabit kurallarla yapılır. En az iki set içeren hareketlerde bütün setler işaretlenmiş ve yük aynı olmalıdır. Karşılaştırmak için aynı hareket, hedef, set sayısı ve yükle en fazla 21 gün arayla yapılmış iki tamamlanmış kayıt gerekir. Geçmiş yetersizse yük artırılmaz. Her sette hedefe iki kez ulaşıldığında artış %2,5 ve 2,5 kg sınırlarından küçük olanını geçmez. 0,25 kg adımlar kullanılır. Ekipmansız hareketlerde 15 tekrar sınırına kadar bir tekrar eklenebilir. İki kez tüm setlerde hedefin altında kalındığında daha düşük bir hedef sunulabilir.
+
+Süreler, antrenman şablonları ve hareket hedefleri tahminidir. Sistem hareket formunu, yorgunluğu, sakatlıkları veya sağlık durumunu değerlendirmez. Öneriler ve çizimler uzman antrenör tarafından henüz doğrulanmadı. Zorlanıyorsan artırma, ağrı hissedersen dur.
+
 ### Kendi antrenmanların
 
 1. **Günlüğüm** boş açılır. Geçici modda kayıtlar bellekte kalır ve yenilemede silinir. Verilerini saklamak için **Cihaza kaydet** ile en az 12 karakterli, benzersiz bir parola oluştur. Parola kurtarma ve sunucuya eşitleme yoktur.
 2. **Ayarlar → Antrenman planı** üzerinden ekipmanı, bölgeyi, tekrar hedefini, haftalık gün sayısını ve dinlenme süresini seç. Plan değişiklikleri mevcut antrenmanların hareketlerini değiştirmez. Hareketler ve tekrarlar örnektir.
 3. **Bugün → Antrenmana başla** ile set başına kg ve tekrar gir. Ondalık ağırlıklarda virgül veya nokta kullanabilirsin. Onay işareti seti kaydeder. Tekrar dokunursan seti düzenleyebilirsin. Dinlenme süresine 15 saniye ekleyebilir veya dinlenmeyi atlayabilirsin.
-4. **Antrenmanı bitir** ile özetini gör. Bir güne tek antrenman eklenebilir. Takvimden geçmiş bir günü açabilir, **Geçmiş** bölümünden yarım kalan çalışmaları sürdürebilir ve tamamlananları yeniden düzenleyebilirsin. Son tamamlanan aynı hareketin ağırlığı yeni kayıtta başlangıç değeri olur.
+4. **Antrenmanı bitir** ile özetini gör. Bir güne tek antrenman eklenebilir. Takvimden geçmiş bir günü açabilir, **Geçmiş** bölümünden yarım kalan çalışmaları sürdürebilir ve tamamlananları yeniden düzenleyebilirsin. Yeni bir hedefi onaylamadıysan son tamamlanan aynı hareketin ağırlığı başlangıç değeri olur.
 5. **Gelişim** son altı haftanın kayıtlarını gösterir. Haftalar pazartesi başlar. İşaretli setler ve tekrarlar devam eden antrenmanlarda da sayılır. Haftalık gün hedefi yalnızca bitirilenlerle artar. Hacim, ek ağırlık ile tekrar sayısının çarpımlarının toplamıdır. Ekipmansız hareketler hacme eklenmez.
 6. **Ayarlar → Şifreli yedek indir** ile bir `.ascra` dosyası al. Boş bir günlükte **Ayarlar → Yedekten yükle** ile dosyayı ve o günlüğün parolasını gir. Site verilerini temizlemek, farklı bir adrese geçmek, tarayıcıyı değiştirmek veya depolama alanının tarayıcı tarafından boşaltılması erişim kaybına yol açabilir. Önizleme adresi değişmeden önce yedek al. CSV dışa aktarımı şifresizdir ve yedek olarak içe aktarılamaz.
 7. **Ayarlar → Çevrimdışı kullanım** seçeneğini internet varken aç. Etkin duruma geldiğinde aynı dilin günlük adresini çevrimdışı açabilirsin. İlk kurulum her dil ve tarayıcı için ayrıdır. Tarayıcı ve önizleme platformunun Service Worker izni gerekir. Tercih kapatıldığında ilgili arayüz önbelleği temizlenir. Kayıtları kaldırmak için ayrıca **Günlüğü sil** adımını kullan. İndirilen dosyalar ayrı kalır.
@@ -49,6 +63,8 @@ Yerel adres `http://localhost:3000/tr`. Port `PORT` üzerinden ayarlanır. `npm 
 | `src/site.mjs`, `src/graphics.mjs` | Sayfa şablonları, cihaz ekranı ve çizimler |
 | `src/site.js`, `src/site.css` | Menü, dil seçimi, arama, destek ve stiller |
 | `src/journal.*`, `src/journal-model.js` | Günlük ekranları, takvim, egzersizler ve istatistikler |
+| `src/training.js` | Haftalık program, hareket önerileri ve karar kuralları |
+| `src/coach.js`, `src/coach.css`, `src/exercises.js` | İlk kullanım, program önizlemesi, hareket rehberi ve çizimler |
 | `src/vault.js`, `src/offline.js` | Şifreli yerel kayıt ve isteğe bağlı çevrimdışı arayüz |
 | `src/demo.*` | Örnek uygulama, hareketler ve durum yönetimi |
 | `lib/config.mjs`, `lib/support.mjs` | Güvenlik başlıkları, yapılandırma ve destek doğrulaması |
@@ -89,10 +105,11 @@ Node.js sunucusu yerine CDN kullanıldığında yalnızca temiz derleme çıktı
 npm run check
 WEBKIT=1 node tests/browser.mjs
 WEBKIT=1 node tests/journal-browser.mjs
+WEBKIT=1 node tests/coach-browser.mjs
 ```
 
-Playwright için sistem Chromium’u veya Playwright Chromium ve son iki komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
+Playwright için sistem Chromium’u veya Playwright Chromium ve son üç komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
 
-Bu sürümde 9 otomatik birim ve bütünleşme testi geçti. Chromium ve WebKit üzerinde 35 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Günlükte parola, kilit, yedekten geri yükleme, CSV, cihazdan silme, iki sekme arasında değişiklik, ekipmansız kayıt ve çevrimdışı yeniden açma senaryoları da test edildi. Seçili görünümlerde axe erişilebilirlik denetimi çalıştırıldı.
+Bu sürümde 16 otomatik birim ve bütünleşme testi geçti. Chromium ve WebKit üzerinde 35 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Günlükte parola, kilit, yedekten geri yükleme, CSV, cihazdan silme, iki sekme arasında değişiklik, ekipmansız kayıt ve çevrimdışı yeniden açma senaryoları da test edildi. Program hazırlama, arama, iki dilli hareket rehberi, hedef düzenleme ve onaylama, eski yedekten geçiş ve yeni hedeflerin aktarımı da denetlendi. Seçili görünümlerde axe erişilebilirlik denetimi çalıştırıldı.
 
 Bunlar gerçek iPhone testi, WCAG sertifikası, bağımsız güvenlik denetimi veya üretim performans ölçümü değildir. Canlı SMTP teslimatı ve gerçek App Store yönlendirmesi henüz sınanmadı.

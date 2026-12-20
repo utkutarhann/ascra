@@ -1,3 +1,5 @@
+import { createCoach } from './coach.js'
+import { setCount, routineFor, forgetSource, approved } from './training.js'
 import {
   today,
   weekStart,
@@ -113,6 +115,31 @@ const heading = (name, pre = '', addon = '') =>
 const card = (body, cls = '') => '<section class="panel ' + cls + '">' + body + '</section>'
 const head = (name, extra = '') => `<div class="panel-head"><h2>${name}</h2>${extra}</div>`
 const status = (str, kind = '') => '<span class="tag ' + kind + '">' + str + '</span>'
+const coach = createCoach({
+  t,
+  lang,
+  name,
+  fmt,
+  num,
+  goals,
+  venues,
+  splits,
+  icon,
+  actions,
+  pill,
+  text,
+  label,
+  card,
+  head,
+  pop,
+  formGroup,
+  update,
+  getBook: () => book,
+  current,
+  resetDay: () => {
+    day = dateToday = today()
+  },
+})
 function toast(str) {
   clearTimeout(toastTimer)
   $('.toast').classList.toggle('announce-only', screen === 'workout')
@@ -139,12 +166,13 @@ function week(day) {
   return `<div class="week-strip">${Array.from({ length: 7 }, (_, i) => {
     const key = shift(monday, i),
       s = book.sessions.find((v) => v.day === key)
-    const desc = s ? (s.done ? copy.done : copy.draft) : ''
+    const planned = book.program && key >= book.program.start && routineFor(book.program, key)
+    const desc = s ? (s.done ? copy.done : copy.draft) : planned ? splits[planned] : ''
     return (
       actions(
         'day',
         `<span>${fmt(key, { weekday: 'short' })}</span> <b>${Number(key.slice(-2))}</b>${s?.done ? icon('Check') : '<i></i>'}`,
-        (s ? 'marked ' : '') + (key === dateToday ? 'is-today' : ''),
+        (s ? 'marked ' : planned ? 'scheduled ' : '') + (key === dateToday ? 'is-today' : ''),
         `aria-describedby="date-${key}" data-day="${key}" aria-pressed="${key === day}"`,
       ) + `<span hidden id="date-${key}">${longDate(key)} ${desc}</span>`
     )
@@ -227,7 +255,9 @@ function temporary() {
 }
 function home() {
   const s = current(),
-    plan = s || book.plan,
+    routine = routineFor(book.program, day, book.plan.routine),
+    restDay = !s && !routine,
+    plan = s || { ...book.plan, routine: routine || book.plan.routine },
     pending = lastOpen()
   const moves = s?.moves.map((m) => m.id) || routines[plan.mode][plan.routine]
   const future = day > dateToday
@@ -240,12 +270,13 @@ function home() {
     '<div class="journal-grid"><div class="col">' +
     week(day) +
     `<section class="poster ${plan.routine === 'lower' ? 'alternate' : ''}">
-      <div class="poster-tag">${icon('Dumbbell')}${s ? (s.done ? copy.done : copy.draft) : t('Antrenman planı', 'Workout plan')}</div>
-      <h2>${splits[plan.routine]}</h2>
-      <p>${venues[plan.mode]} · ${moves.length} ${t('egzersiz', 'exercises')}</p>
-      <div>${future ? pill('today', t('Bugüne dön', 'Return to today')) : pill('start', s ? (s.done ? t('Özeti gör', 'View summary') : copy.resume) : copy.start, s?.done ? 'ArrowRight' : 'Play')}
+      <div class="poster-tag">${icon('Dumbbell')}${s ? (s.done ? copy.done : copy.draft) : restDay ? t('Haftalık plan', 'Weekly plan') : t('Antrenman planı', 'Workout plan')}</div>
+      <h2>${restDay ? t('Dinlenme günü', 'Rest day') : splits[plan.routine]}</h2>
+      <p>${restDay ? t('Bugün planlanmış antrenmanın yok.', 'No workout scheduled today.') : venues[plan.mode] + ' · ' + moves.length + t(' egzersiz', ' exercises')}</p>
+      <div>${future ? pill('today', t('Bugüne dön', 'Return to today')) : pill('start', s ? (s.done ? t('Özeti gör', 'View summary') : copy.resume) : restDay ? t('Antrenman ekle', 'Add workout') : copy.start, s?.done ? 'ArrowRight' : 'Play')}
       ${s ? '' : small('plan', 'Settings2', t('Planı düzenle', 'Edit plan'))}</div>
     </section>` +
+    coach.tile(book) +
     (pending && pending.day !== day
       ? option(
           'open',
@@ -257,13 +288,23 @@ function home() {
       : '') +
     temporary() +
     card(
-      head(t('Hareketler', 'Exercises'), status(moves.length + ' ' + t('hareket', 'exercises'))) +
-        '<div class="movelist">' +
+      head(
+        restDay ? t('Ek antrenman', 'Extra workout') : t('Hareketler', 'Exercises'),
+        actions('library', icon('BookOpen') + t('Tümü', 'All'), 'link-btn'),
+      ) +
+        '<div class="exercise-list">' +
         moves
-          .map(
-            (id, i) =>
-              `<div><span>0${i + 1}</span>${name(id)}<small>${s ? s.moves[i].sets.filter((x) => x.checked).length + ' / ' + s.moves[i].sets.length + ' ' + copy.set : '3 × ' + plan.goal}</small></div>`,
-          )
+          .map((id, i) => {
+            const target = !s ? approved(book, id, day) : null
+            const detail = s
+              ? s.moves[i].sets.filter((x) => x.checked).length +
+                ' / ' +
+                s.moves[i].sets.length +
+                ' ' +
+                copy.set
+              : setCount(book.program, day) + ' × ' + (target?.reps ?? plan.goal)
+            return coach.listButton(id, detail)
+          })
           .join('') +
         '</div>',
       'moves-panel',
@@ -364,10 +405,26 @@ function settings() {
     card(
       head(t('Tercihler', 'Preferences')) +
         option(
+          book.program ? 'schedule' : 'setup',
+          'CalendarRange',
+          book.program ? t('Haftalık programım', 'Weekly plan') : t('Planımı oluştur', 'Build my plan'),
+          book.program
+            ? book.plan.days + t(' gün', ' days')
+            : t('İlk haftanı planla', 'Plan your first week'),
+        ) +
+        option(
+          'library',
+          'BookOpen',
+          t('Hareket rehberi', 'Exercise library'),
+          t('24 hareket · Çizimli anlatım', '24 exercises · Illustrated guide'),
+        ) +
+        option(
           'plan',
           'Settings2',
           t('Antrenman planı', 'Training plan'),
-          splits[book.plan.routine] + ' · ' + venues[book.plan.mode],
+          (book.program ? t('Haftalık', 'Weekly') : splits[book.plan.routine]) +
+            ' · ' +
+            venues[book.plan.mode],
         ) +
         option(
           'plan',
@@ -407,7 +464,9 @@ function settings() {
               ? ''
               : option('restore', 'Upload', t('Yedekten yükle', 'Restore backup')))) +
         (allowExport ? option('csv', 'FileSpreadsheet', t('Setleri dışa aktar', 'Export sets'), 'CSV') : '') +
-        (vault || book.sessions.length ? option('clear', 'Trash2', t('Günlüğü sil', 'Delete journal')) : ''),
+        (vault || book.program || book.sessions.length
+          ? option('clear', 'Trash2', t('Günlüğü sil', 'Delete journal'))
+          : ''),
     ) +
     text(
       t(
@@ -446,6 +505,7 @@ function workout() {
     m = s.moves[s.focus],
     weighted = s.mode === 'gym'
   const prior = previous(book, m.id, day)
+  const target = approved(book, m.id, day)
   const total = s.moves.reduce((n, x) => n + x.sets.length, 0),
     checked = completedSets(s).length
   const rows = m.sets
@@ -472,8 +532,8 @@ function workout() {
     <section class="panel active-move">
     <div class="panel-head">${label(s.focus + 1 + ' / ' + s.moves.length + ' · ' + fmt(day))}
     ${actions('swap', icon('Repeat2') + t('Değiştir', 'Swap'), 'link-btn', m.sets.some((l) => l.checked) ? 'disabled' : '')}</div>
-    <h2>${name(m.id)}</h2>
-    ${text(last ? t('Son kayıt', 'Last session') + ' · ' + last : t('Hedef', 'Target') + ' · ' + m.sets.length + ' × ' + s.goal + ' ' + copy.rep)}
+    <div class="exercise-title"><div><h2>${name(m.id)}</h2>
+    ${text(target ? t('Onaylı hedef · ', 'Accepted target · ') + (weighted ? num(target.kg) + ' kg × ' : '') + target.reps + ' ' + copy.rep : last ? t('Son kayıt', 'Last session') + ' · ' + last : t('Hedef', 'Target') + ' · ' + m.sets.length + ' × ' + s.goal + ' ' + copy.rep)}</div>${coach.inSession(m.id)}</div>
     <div class="log-table ${weighted ? '' : 'body-only'}"><div class="log-row colheads"><span>Set</span>${weighted ? '<span>kg</span>' : ''}<span>${t('Tekrar', 'Reps')}</span><span></span></div>${rows}</div>
     <div class="set-tools">${actions('add', icon('Plus') + t('Set ekle', 'Add set'), 'link-btn', m.sets.length >= 8 ? 'disabled' : '')}
     ${m.sets.length > 1 && !m.sets.at(-1).checked ? actions('drop', icon('Minus') + t('Son seti kaldır', 'Remove last'), 'link-btn') : ''}</div>
@@ -513,6 +573,7 @@ function summary() {
           : pill('protect', copy.device, 'ShieldCheck')) +
         actions('reopen', t('Düzenlemeye devam et', 'Reopen workout'), 'soft'),
     ) +
+    coach.recommendations(s) +
     temporary() +
     '</div><div class="col side-col">' +
     card(
@@ -615,12 +676,24 @@ function formGroup(title, id, options, active) {
     '</div></fieldset>'
   )
 }
-function plan() {
+function plan(manual = false) {
+  const scheduled = book.program && !manual
   const p = book.plan
   pop(
     t('Planı düzenle', 'Edit plan'),
-    `<form id="plan-form">
-   ${formGroup(t('Antrenman', 'Workout'), 'routine', Object.entries(splits), p.routine)}
+    (scheduled
+      ? option('setup', 'CalendarRange', t('Haftalık programı düzenle', 'Change weekly schedule'))
+      : '') +
+      (manual
+        ? text(
+            t(
+              'Kaydettiğinde haftalık takvim kapanır. Kayıtların korunur.',
+              'Saving switches off your weekly schedule. Your logs are preserved.',
+            ),
+          )
+        : '') +
+      `<form id="plan-form" data-manual="${manual}">
+   ${scheduled ? '' : formGroup(t('Antrenman', 'Workout'), 'routine', Object.entries(splits), p.routine)}
    ${formGroup(t('Ekipman', 'Equipment'), 'mode', Object.entries(venues), p.mode)}
    ${formGroup(
      t('Set başına tekrar', 'Reps per set'),
@@ -628,12 +701,16 @@ function plan() {
      [8, 10, 12].map((n) => [n, n + ' · ' + goals[n]]),
      p.goal,
    )}
-   ${formGroup(
-     t('Haftalık hedef (gün)', 'Weekly goal (days)'),
-     'days',
-     [3, 4, 5, 6].map((n) => [n, n]),
-     p.days,
-   )}
+   ${
+     scheduled
+       ? ''
+       : formGroup(
+           t('Haftalık hedef (gün)', 'Weekly goal (days)'),
+           'days',
+           [3, 4, 5, 6].map((n) => [n, n]),
+           p.days,
+         )
+   }
    ${formGroup(
      t('Dinlenme (saniye)', 'Rest (seconds)'),
      'rest',
@@ -641,7 +718,8 @@ function plan() {
      p.rest,
    )}
    ${text(t('Hareket ve tekrar değişiklikleri yeni antrenmanlarda geçerli olur.', 'Exercise and rep changes apply to new workouts.'))}
-   <button class="primary">${copy.save}${icon('Check')}</button></form>`,
+   <button class="primary">${copy.save}${icon('Check')}</button></form>` +
+      (scheduled ? actions('manual', t('Sabit plana geç', 'Switch to a fixed routine'), 'soft') : ''),
   )
 }
 function calendar() {
@@ -660,10 +738,8 @@ function swap() {
   )
   pop(
     t('Hareketi değiştir', 'Swap exercise'),
-    text(t('Aynı ekipmanla yapabileceğin hareketler.', 'Alternatives with the same equipment.')) +
-      items
-        .map(([id, x]) => option('replace', 'Dumbbell', name(id), splits[x[3]], 'data-id="' + id + '"'))
-        .join(''),
+    text(t('Planına uygun diğer hareketler.', 'Other exercises for your plan.')) +
+      items.map(([id]) => coach.listButton(id, '', 'swap')).join(''),
   )
 }
 function confirmChoice(title, body, action, button, danger = false) {
@@ -725,6 +801,7 @@ function lock() {
   if (!vault) return
   revision++
   credentials = null
+  coach.clear()
   book = null
   day = dateToday = today()
   historyFilter = 'all'
@@ -884,15 +961,19 @@ async function submit(form) {
     draw('home')
     toast(t('Günlük silindi.', 'Journal deleted.'))
   }
+  if (form.id === 'review-form') return coach.confirmReview(form)
   if (form.id === 'plan-form') {
     const data = new FormData(form)
     await update(
       (_, b) => {
+        if (form.dataset.manual === 'true') b.program = null
+        if (b.decisions && (b.plan.goal !== Number(data.get('goal')) || b.plan.mode !== data.get('mode')))
+          b.decisions = []
         b.plan = {
           goal: Number(data.get('goal')),
           mode: data.get('mode'),
-          routine: data.get('routine'),
-          days: Number(data.get('days')),
+          routine: data.get('routine') || b.plan.routine,
+          days: Number(data.get('days') || b.plan.days),
           rest: Number(data.get('rest')),
         }
       },
@@ -956,6 +1037,8 @@ async function handle(el) {
   }
   if (a === 'clear') return showDelete()
   if (!book) return
+  if (await coach.handle(el)) return
+  if (a === 'manual') return plan(true)
   if (Object.hasOwn(sections, a)) {
     if (a === 'home') day = dateToday = today()
     draw(a)
@@ -983,8 +1066,7 @@ async function handle(el) {
   if (a === 'swap' && !s.moves[s.focus].sets.some((l) => l.checked)) return swap()
   if (a === 'replace') {
     await update((entry, b) => {
-      const m = makeMovement(b, day, el.dataset.id)
-      for (const l of m.sets) l.reps = entry.goal
+      const m = makeMovement(b, day, el.dataset.id, entry.goal, entry.moves[entry.focus].sets.length)
       entry.moves[entry.focus] = m
     })
     return
@@ -1044,7 +1126,14 @@ async function handle(el) {
     return
   }
   if (a === 'reopen') {
-    await update((entry) => (entry.done = false), 'workout', true)
+    await update(
+      (entry, b) => {
+        entry.done = false
+        forgetSource(b, day)
+      },
+      'workout',
+      true,
+    )
     return
   }
   if (a === 'remove')
@@ -1057,7 +1146,10 @@ async function handle(el) {
     )
   if (a === 'confirm-remove') {
     await update(
-      (_, b) => (b.sessions = b.sessions.filter((item) => item.day !== day)),
+      (_, b) => {
+        b.sessions = b.sessions.filter((item) => item.day !== day)
+        forgetSource(b, day)
+      },
       'history',
       true,
       t('Antrenman silindi.', 'Workout deleted.'),
@@ -1106,7 +1198,7 @@ async function handle(el) {
     return
   }
   if (a === 'lang') {
-    if (!vault && book.sessions.length)
+    if (!vault && (book.program || book.sessions.length))
       return confirmChoice(
         t('Dil değiştirilsin mi?', 'Change language?'),
         copy.temporary,
@@ -1215,7 +1307,7 @@ document.addEventListener('visibilitychange', () => {
   }
 })
 window.addEventListener('beforeunload', (e) => {
-  if (!vault && book?.sessions.some((s) => completedSets(s).length)) {
+  if (!vault && (book?.program || book?.sessions.some((s) => completedSets(s).length))) {
     e.preventDefault()
     e.returnValue = true
   }

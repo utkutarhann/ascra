@@ -274,7 +274,7 @@ export function render(id, lang, cfg) {
     ${cfg.store ? `<meta name="apple-itunes-app" content="app-id=${cfg.appleId}">` : ''}
     <link rel="icon" href="/icon.svg"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/site.css">${demo ? '<link rel="stylesheet" href="/demo.css">' : ''}
-    ${journal ? `<link rel="manifest" href="/journal-${lang}.webmanifest"><link rel="apple-touch-icon" href="/journal-192.png"><link rel="stylesheet" href="/journal.css"><meta name="apple-mobile-web-app-capable" content="yes">` : ''}
+    ${journal ? `<link rel="manifest" href="/journal-${lang}.webmanifest"><link rel="apple-touch-icon" href="/journal-192.png"><link rel="stylesheet" href="/journal.css"><link rel="stylesheet" href="/coach.css"><meta name="apple-mobile-web-app-capable" content="yes">` : ''}
     ${ld ? '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...ld }).replaceAll('<', '\\u003c') + '</script>' : ''}
     ${journal ? '<script type="module" src="/journal.js"></script>' : `<script src="/${demo ? 'demo' : 'site'}.js" defer></script>`}</head>
     <body class="${id}"${cfg.store && id === 'download' ? ' data-store="' + escapeHTML(cfg.store) + '&amp;ct=download-' + lang + '"' : ''}>${isApp ? '' : header}<main id="main">${body()}</main>${isApp ? '' : footer}</body></html>`
