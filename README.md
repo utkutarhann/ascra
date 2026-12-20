@@ -1,8 +1,27 @@
-# Ascra · Mobil web, antrenman günlüğü ve ürün demosu
+# Ascra · Mobil web, iPhone ve antrenman günlüğü
 
 Türkçe ana sayfa `/tr`, kişisel günlük `/tr/journal`, ürün demosu `/tr/demo` adresindedir. İngilizce karşılıkları `/`, `/journal` ve `/demo` yollarında bulunur. Site statik HTML üretir. Etkileşimler tarayıcıda çalışır. Hesap ekranı `/tr/account` ve `/account` adreslerinde bulunur. Node.js sunucusu sayfaları güvenlik başlıklarıyla sunar, isteğe bağlı kimlik doğrulamayı ve destek iletimini yönetir.
 
 ## 1. Ürünü dene
+
+### 0.5.0 ile gelenler
+
+[Geliştirme takvimi ve rakip karşılaştırması](GELISTIRME-TAKVIMI.md) ürünün bugünkü kapsamını, açık işleri ve dağıtım koşullarını gösterir.
+
+- **Kayıt ve kurulum** ekranına `/tr/account#register` ile gir. Türkçe ve İngilizce arayüz, elle veya otomatik geçiş yapan üç çizim ve hareket azaltma desteği var. Başarılı kayıt denemesi seni `/tr/journal#setup` yoluna getirir. Profili günlüğe kaydettiysen yeniden kurulum gerekmez. **Ayarlar → Profilim ve hedeflerim** tüm bilgileri yeniden açar. Kaydetmeden kapatırsan eski değerler korunur.
+- **Profil** beş ekran içerir. Yaş, boy, kilo ve cinsiyet isteğe bağlıdır. Hedef, antrenman deneyimi, yer, günler ve süreye göre önerilen ilk hafta, uygulanmadan önce gösterilir. Süreler 3, 5 veya 6 hareket ile set ve dinlenme sayısına göre yaklaşık hesaplanır. Programı değiştirmek kayıtlı antrenmanları yeniden yazmaz.
+- **Günlük kalori tahmini** için gerekli alanları doldur, toplam hareket düzeyini seç ve tahmini aç. Mifflin–St Jeor dinlenme enerjisi 1,4 / 1,6 / 1,8 katsayısıyla çarpılır. Katsayı antrenmanı içerir. Örnek aralıklar sağlıklı yaşam için koruma değerinin ±%3’ü, kas kazanımı için %5–10 üzeri ve kilo kaybı için %5–10 altıdır. Bu oranlar ürün varsayımlarıdır ve klinik öneri değildir. Formülün çalışma örneklemindeki 19–78 yaş aralığı dışında, veri yetersizse veya koruyucu sınırlar devreye girerse hedef gösterilmez. Gebelik, emzirme, yeme bozukluğu veya tıbbi beslenme ihtiyacında kullanılmamalıdır. Uzman doğrulaması bekleniyor.
+- **Gelişim** içinde haftalık karşılaştırma ile kilo, bel, göğüs ve kalça ölçümü bulunur. Aynı güne kaydedilen değerler düzenlenebilir. **Ölçüm geçmişi** tek bir günü siler. Hesaplama son kilo kaydını kullanır. Kişisel rekorlar daha önce bitirilen antrenmanlarla karşılaştırılır. Sağlık verileri veya profil Supabase'e iletilmez.
+- **Aletlerim** ile 122 hazır hareket dışındaki alet ve hareketleri ekle. Bir alet altında farklı hareketler tanımlanabilir. Koltuk ve makara ayarını not et. Ağırlık, tekrar veya süre/mesafe takibi seç. Antrenmana ekle, uygun harekete geç veya arşivle. Günlük en fazla 2.000 kişisel tanım ve antrenman başına 30 hareket destekler. Hazır 24 harekette iki poz, 98 ek harekette ekipman çizimi bulunur. Rehberdeki dil denetimi yalnızca hazır adları, sağ üstteki **TR / ENG** tüm arayüzü değiştirir. Özel adlar aynen kalır.
+- **Hafif hafta** ve kas dağılımı için Gelişim’i aç. Kayıtlı setler ana kas grubuna yalnızca bir defa eklenir. Kardiyo süresi ayrı tutulur. Son iki benzer çalışmada bir hareketin tüm setleri hedef altında kaldıysa veya tam bir haftada gün hedefin karşılanmadıysa açıklamayı incele. Hafif haftayı seçmek yedi gün boyunca yeni hareketlerden bir set düşürür ve yük artışını durdurur. Var olan oturumlar korunur. Gelişim’den kararını geri alabilirsin.
+- **Veri uyumluluğu** korunur. Eski günlükler açılabilir. Alet eklemek günlük biçimini 3’e, profil veya ölçüm kaydetmek 4’e yükseltir. Eski uygulama sürümleri yeni biçimleri açamaz. Önce şifreli yedek al. Sadece parola seçilen günlük kalıcıdır. Sunucu hesabı, yerel parolayı veya kişisel kayıtları geri getiremez.
+
+### iPhone deneme sürümü
+
+`npm run build:ios` web varlıklarını izinli listeden toplar ve Capacitor ile iOS projesine kopyalar. Xcode ve uygun simülatör kurulu bir Mac’te `bash mobile/check-ios.sh` derlemeleri ve simülatör testini çalıştırır. [GitHub Actions](https://github.com/utkutarhann/ascra/actions/workflows/iphone.yml) imzasız simülatör ve cihaz derlemesi yapar. Mağazaya veya TestFlight’a gönderim yapmaz.
+
+iPhone paketi varsayılan olarak çevrimdışı açılır. Yapılandırılmadığında hesap bölümü kapalıdır. Yalnızca yetkili test projesiyle `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` ve onaylanan kanal için `AUTH_EMAIL_ENABLED=1` veya `AUTH_SMS_ENABLED=1` kullanılır. Paket içindeki istemci ayarları herkese açık sayılır. Yönetici anahtarları, SMTP ve imza bilgileri pakete konmaz. Oturum cihazdaki Anahtar Zinciri’nde tutulur. Bu kodun gerçek sağlayıcı ve fiziksel cihaz testleri tamamlanmadı.
+
 
 ### 0.4.0 ile gelenler
 
@@ -49,7 +68,7 @@ Demo yalnızca sayfa belleğinde çalışır. Yüklü sayfada bağlantı kesilir
 - Ana görselde kaydırıldıkça antrenman kartı haftalık öneriye geçer. Desteklenmeyen tarayıcılarda düz görünüm korunur. Hareket azaltma tercihine uyulur.
 - Mobil ve masaüstü düzenleri, ekran okuyucu etiketleri, klavyeyle erişilebilir denetimler ve iki demo teması. Projeye özel sporcu görselleri, çizim ve logo. İsim ve renk çalışması [MARKA.md](MARKA.md) içinde.
 - Dil bağlantıları, sayfa açıklamaları, sosyal paylaşım görselleri, uygulama ve SSS yapılandırılmış verileri, site haritası ve robots.txt. Önizlemede dizinleme kapalı.
-- Apple veya Google ile giriş, ücretli abonelik, Apple Health, bildirim, gerçek yapay zekâ analizi ve fotoğraf saklama bu web sürümünde bulunmaz. Web hesabı için Supabase bağlantısı isteğe bağlıdır. Ödeme alınmaz.
+- Apple ile giriş, ücretli abonelik, Apple Health, bildirim, gerçek yapay zekâ analizi ve fotoğraf saklama bu web sürümünde bulunmaz. Web hesabı için Supabase bağlantısı isteğe bağlıdır. Ödeme alınmaz.
 
 ## 3. Çalıştırma
 
@@ -69,6 +88,9 @@ Yerel adres `http://localhost:3000/tr`. Port `PORT` üzerinden ayarlanır. `npm 
 | `src/site.mjs`, `src/graphics.mjs` | Sayfa şablonları, cihaz ekranı ve çizimler |
 | `src/site.js`, `src/site.css` | Menü, dil seçimi, arama, destek ve stiller |
 | `src/journal.*`, `src/journal-model.js` | Günlük ekranları, takvim, egzersizler ve istatistikler |
+| `src/wellness.js` | Profil, kalori, haftalık karşılaştırma, rekorlar ve vücut ölçümleri |
+| `src/gym.js`, `src/gym-art.js` | Ek hareketler, aletler ve çizimler |
+| `mobile/`, `ios/` | Yerel paket, Keychain, hatırlatıcılar, dosya aktarımı ve simülatör kontrolü |
 | `src/training.js` | Haftalık program, hareket önerileri ve karar kuralları |
 | `src/coach.js`, `src/coach.css`, `src/exercises.js` | İlk kullanım, program önizlemesi, hareket rehberi ve çizimler |
 | `src/vault.js`, `src/offline.js` | Şifreli yerel kayıt ve isteğe bağlı çevrimdışı arayüz |
@@ -105,10 +127,18 @@ Normal başlangıçta `AUTH_MODE=off` geçerlidir. `.env.example` değişken adl
 2. Supabase Auth içinde kayıt ve seçilen doğrulama yöntemlerini etkinleştir. Kod uzunluğunu 6 hane, süreyi en fazla 300 saniye ve tekrar gönderme aralığını en az 60 saniye ayarla. Kullanıcıların giriş kanalını değiştirmek ikinci bir hesap açabilir. Yaş beyanı bu web formunda kontrol edilir. Supabase API erişimini ayrıca sınırla.
 3. **E-posta** için e-posta doğrulamasını aç. Magic Link ve Confirm signup şablonlarına altı haneli kod için `{{ .Token }}` ekle. `AUTH_EMAIL_ENABLED=1` değerini ayarla. [Varsayılan Supabase posta sunucusu](https://supabase.com/docs/guides/auth/auth-smtp) yalnızca proje ekibine düşük kotalı gönderim sağlar. Diğer alıcılar için Supabase tarafında özel SMTP gerekir. Uygulamanın destek SMTP ayarları ayrıdır.
 4. **SMS** için [telefonla giriş](https://supabase.com/docs/guides/auth/phone-login) ayarlarında desteklenen bir sağlayıcı gerekir. Ayrı bir test projesinde sabit test numaraları ve gerçek gönderime izin vermeyen sağlayıcı ayarları kullan. Canlıya geçmeden test numaralarını kaldır. Gerçek SMS için önce ücret onayı al. Türkiye dışındaki hedefleri sağlayıcı tarafında da kapat, harcama ve hız sınırlarını belirle ve izleme kur. Sadece onaylı ortamda `AUTH_SMS_ENABLED=1` ayarla. Canlı web formu Türkiye cep numaralarını +90 biçimine dönüştürür.
-5. `AUTH_MODE=supabase` ile en az bir kanal açık olmalı. `npm run build` ve `npm start` sonrası durum `/api/auth/status` üzerinden kontrol edilebilir. Deneme moduna otomatik geçiş yapılmaz. Kayıt ve giriş `/auth/v1/otp` çağrısında `create_user` ile ayrılır. Giriş eksik hesap oluşturmaz. Doğrulama, Supabase tarafından doğrulanan iletişim bilgisini denetler.
+5. `AUTH_MODE=supabase` ile en az bir giriş yöntemi açık olmalı. `npm run build` ve `npm start` sonrası durum `/api/auth/status` üzerinden kontrol edilebilir. Deneme moduna otomatik geçiş yapılmaz. Kayıt ve giriş `/auth/v1/otp` çağrısında `create_user` ile ayrılır. Giriş eksik hesap oluşturmaz. Doğrulama, Supabase tarafından doğrulanan iletişim bilgisini denetler.
 6. Canlıya geçmeden önce proje düzeyinde kötüye kullanım korumasını tamamla. Bu sürüm CAPTCHA yanıtı iletmez. Supabase CAPTCHA açılacaksa önce formu ve sunucuyu sağlayıcının doğrulama sürecine bağla. Web formundaki sınırlar doğrudan sağlayıcıya yapılan istekleri kapsamaz. Gerçek gönderim, hesap silme destek kanalı ve veri aktarımı koşullarını doğrula. Hesap silme henüz otomatik değildir.
 
 [Supabase Free](https://supabase.com/pricing) planındaki aylık aktif kullanıcı hakkı SMS gönderimi sağlamaz. Bu sürüm için canlı Supabase projesi veya mesaj sağlayıcısı ayarlanmadı.
+
+### Google OAuth ve Resend
+
+Google ile web girişi için [Supabase kılavuzunu](https://supabase.com/docs/guides/auth/social-login/auth-google) izle. Web uygulaması istemcisinin yetkili yönlendirme URI’si Supabase’deki Google sağlayıcı ekranında verilen `https://<proje>.supabase.co/auth/v1/callback` adresidir. Kimlik ve istemci sırrı yalnızca ilgili sağlayıcı ayarına girilir. Supabase Redirect URLs alanına tam olarak `<SITE_ORIGIN>/api/auth/callback` ekle. Önizleme adresini canlı ortamdan çıkar. Sunucuda `AUTH_MODE=supabase` ve `AUTH_GOOGLE_ENABLED=1` seç. Google tek başına çalışabilir. Canlı SMS ve e-posta ayrı ayrı açılır. Google için iOS istemcisi henüz yoktur.
+
+Web sunucusu Google girişini aynı kaynaktan POST ile başlatır. Beş dakikalık tek kullanımlık bir HttpOnly ve SameSite=Lax çerezi tarayıcıyı sunucudaki PKCE akışıyla eşleştirir. Sağlayıcıdan dönen kod sunucuda doğrulanır. Giriş oturumu SameSite=Strict kullanır. OAuth sağlayıcısı ilk girişte yeni bir hesap oluşturabilir. Google istemci sırrını, erişim belirteçlerini ve doğrulama kodlarını uygulama paketlerine, kaynak dosyalarına veya günlüklere ekleme. Ağ geçidi günlüklerinde callback sorgu parametrelerini maskele.
+
+[Resend SMTP](https://resend.com/docs/send-with-supabase-smtp) e-posta teslimatı içindir. Supabase’in özel SMTP ayarında doğrulanmış bir gönderen adresi, `smtp.resend.com`, port 465 ve kullanıcı adı `resend` kullan. Parola olarak yalnızca gönderim yetkili bir anahtarı Supabase paneline gir. Uygulamaya Resend anahtarı ekleme. OTP e-posta şablonları ve kod süresi ayrıca yapılandırılır. Türkiye SMS teslimatı için telefon sağlayıcısı gerekir.
 
 ### Diğer ayarlar
 
@@ -133,9 +163,11 @@ WEBKIT=1 node tests/browser.mjs
 WEBKIT=1 node tests/journal-browser.mjs
 WEBKIT=1 node tests/coach-browser.mjs
 WEBKIT=1 node tests/account-browser.mjs
+WEBKIT=1 node tests/gym-browser.mjs
+WEBKIT=1 node tests/profile-browser.mjs
 ```
 
-Playwright için sistem Chromium’u veya Playwright Chromium ve son dört komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
+Playwright için sistem Chromium’u veya Playwright Chromium ve son altı komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
 
 Sunucu ve birim testleri, OTP güvenlik kontrollerini ve taklit edilmiş Supabase HTTP yanıtlarını kapsar. Chromium ve WebKit üzerinde 37 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Günlükte parola, kilit, yedekten geri yükleme, CSV, cihazdan silme, iki sekme arasında değişiklik, ekipmansız kayıt ve çevrimdışı yeniden açma senaryoları da test edildi. Program hazırlama, arama, iki dilli hareket rehberi, hedef düzenleme ve onaylama, eski yedekten geçiş ve yeni hedeflerin aktarımı da denetlendi. Seçili görünümlerde axe erişilebilirlik denetimi çalıştırıldı.
 

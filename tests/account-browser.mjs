@@ -120,6 +120,24 @@ try {
   await wait('#age')
   await fits()
   await axe('desktop')
+  // Client-only render checks. No live login, redirects or provider credentials.
+  await page.route(origin + '/api/auth/status', (route) =>
+    route.fulfill({ json: { mode: 'supabase', channels: [], google: true, account: null } }),
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await go('/tr/account')
+  await wait('#google-button')
+  assert.equal(await page.isHidden('#identity'), true)
+  assert.equal(await page.isHidden('#identify .send'), true)
+  await fits()
+  await axe('google')
+  await tap('#google-button')
+  await wait('#auth-error')
+  assert.match(await page.innerText('#auth-error'), /yaşını/)
+  await go('/account#google-error')
+  await wait('#auth-error')
+  assert.match(await page.innerText('#auth-error'), /Google/)
+  assert.equal(page.url(), origin + '/account')
   assert.deepEqual([...issues, ...new Set(errors)], [])
   console.log('Hesap sayfasının erişilebilirlik, gizlilik ve ağ kontrolleri geçti.')
 } finally {
