@@ -1,8 +1,20 @@
-# Ascra · Mobil web ve ürün demosu
+# Ascra · Mobil web, antrenman günlüğü ve ürün demosu
 
-Türkçe tanıtım sayfası `/tr`, mobil uygulama demosu `/tr/demo`, İngilizce sürüm `/` ve `/demo` adresindedir. Site statik HTML üretir. Etkileşimler tarayıcıda çalışır. Node.js sunucusu sayfaları güvenlik başlıklarıyla sunar ve isteğe bağlı destek iletimini yönetir.
+Türkçe ana sayfa `/tr`, kişisel günlük `/tr/journal`, ürün demosu `/tr/demo` adresindedir. İngilizce karşılıkları `/`, `/journal` ve `/demo` yollarında bulunur. Site statik HTML üretir. Etkileşimler tarayıcıda çalışır. Node.js sunucusu sayfaları güvenlik başlıklarıyla sunar ve isteğe bağlı destek iletimini yönetir.
 
 ## 1. Ürünü dene
+
+### Kendi antrenmanların
+
+1. **Günlüğüm** boş açılır. Geçici modda kayıtlar bellekte kalır ve yenilemede silinir. Verilerini saklamak için **Cihaza kaydet** ile en az 12 karakterli, benzersiz bir parola oluştur. Parola kurtarma ve sunucuya eşitleme yoktur.
+2. **Ayarlar → Antrenman planı** üzerinden ekipmanı, bölgeyi, tekrar hedefini, haftalık gün sayısını ve dinlenme süresini seç. Plan değişiklikleri mevcut antrenmanların hareketlerini değiştirmez. Hareketler ve tekrarlar örnektir.
+3. **Bugün → Antrenmana başla** ile set başına kg ve tekrar gir. Ondalık ağırlıklarda virgül veya nokta kullanabilirsin. Onay işareti seti kaydeder. Tekrar dokunursan seti düzenleyebilirsin. Dinlenme süresine 15 saniye ekleyebilir veya dinlenmeyi atlayabilirsin.
+4. **Antrenmanı bitir** ile özetini gör. Bir güne tek antrenman eklenebilir. Takvimden geçmiş bir günü açabilir, **Geçmiş** bölümünden yarım kalan çalışmaları sürdürebilir ve tamamlananları yeniden düzenleyebilirsin. Son tamamlanan aynı hareketin ağırlığı yeni kayıtta başlangıç değeri olur.
+5. **Gelişim** son altı haftanın kayıtlarını gösterir. Haftalar pazartesi başlar. İşaretli setler ve tekrarlar devam eden antrenmanlarda da sayılır. Haftalık gün hedefi yalnızca bitirilenlerle artar. Hacim, ek ağırlık ile tekrar sayısının çarpımlarının toplamıdır. Ekipmansız hareketler hacme eklenmez.
+6. **Ayarlar → Şifreli yedek indir** ile bir `.ascra` dosyası al. Boş bir günlükte **Ayarlar → Yedekten yükle** ile dosyayı ve o günlüğün parolasını gir. Site verilerini temizlemek, farklı bir adrese geçmek, tarayıcıyı değiştirmek veya depolama alanının tarayıcı tarafından boşaltılması erişim kaybına yol açabilir. Önizleme adresi değişmeden önce yedek al. CSV dışa aktarımı şifresizdir ve yedek olarak içe aktarılamaz.
+7. **Ayarlar → Çevrimdışı kullanım** seçeneğini internet varken aç. Etkin duruma geldiğinde aynı dilin günlük adresini çevrimdışı açabilirsin. İlk kurulum her dil ve tarayıcı için ayrıdır. Tarayıcı ve önizleme platformunun Service Worker izni gerekir. Tercih kapatıldığında ilgili arayüz önbelleği temizlenir. Kayıtları kaldırmak için ayrıca **Günlüğü sil** adımını kullan. İndirilen dosyalar ayrı kalır.
+
+### Örnek verilerle demo
 
 1. Demoda **Plan → Düzenle** ile hedef, antrenman günü sayısı ve ekipman seç. Hedef seçimi örnek tekrar sayısını değiştirir. Ekipmanı değiştirmek örnek kayıtları sıfırlar.
 2. **Bugün → Antrenmana başla** ile setin ağırlığını ve tekrarını düzenle. Onay işaretine dokununca set kaydolur ve 90 saniyelik sayaç başlar. Aynı işaretle geri alabilirsin. Seti kaydetmeden önce hareketi değiştirebilirsin.
@@ -13,7 +25,7 @@ Demo yalnızca sayfa belleğinde çalışır. Yüklü sayfada bağlantı kesilir
 
 ## 2. Kapsam
 
-- 17 Türkçe ve 16 İngilizce sayfa. KVKK taslağı Türkçeye özgü. Her dilde altı kategoride 24 aranabilir soru, plan karşılaştırması, hesap silme yardımı, indirme, ürün, destek, yasal metinler, hata ve bakım sayfaları.
+- 18 Türkçe ve 17 İngilizce sayfa. KVKK taslağı Türkçeye özgü. Her dilde altı kategoride 24 aranabilir soru, plan karşılaştırması, hesap silme yardımı, indirme, ürün, destek, yasal metinler, hata ve bakım sayfaları.
 - Ana görselde kaydırıldıkça antrenman kartı haftalık öneriye geçer. Desteklenmeyen tarayıcılarda düz görünüm korunur. Hareket azaltma tercihine uyulur.
 - Mobil ve masaüstü düzenleri, ekran okuyucu etiketleri, klavyeyle erişilebilir denetimler ve iki demo teması. Projeye özel sporcu görselleri, çizim ve logo. İsim ve renk çalışması [MARKA.md](MARKA.md) içinde.
 - Dil bağlantıları, sayfa açıklamaları, sosyal paylaşım görselleri, uygulama ve SSS yapılandırılmış verileri, site haritası ve robots.txt. Önizlemede dizinleme kapalı.
@@ -36,11 +48,17 @@ Yerel adres `http://localhost:3000/tr`. Port `PORT` üzerinden ayarlanır. `npm 
 | `content/pages.mjs`, `content/faq.mjs` | Sayfa metinleri ve SSS |
 | `src/site.mjs`, `src/graphics.mjs` | Sayfa şablonları, cihaz ekranı ve çizimler |
 | `src/site.js`, `src/site.css` | Menü, dil seçimi, arama, destek ve stiller |
+| `src/journal.*`, `src/journal-model.js` | Günlük ekranları, takvim, egzersizler ve istatistikler |
+| `src/vault.js`, `src/offline.js` | Şifreli yerel kayıt ve isteğe bağlı çevrimdışı arayüz |
 | `src/demo.*` | Örnek uygulama, hareketler ve durum yönetimi |
 | `lib/config.mjs`, `lib/support.mjs` | Güvenlik başlıkları, yapılandırma ve destek doğrulaması |
 | `server.mjs`, `build.mjs` | Sunucu ve statik çıktı üretimi |
 
 ## 4. Güvenlik ve gizlilik
+
+- Günlük için HTTPS veya localhost gerekir. Şifreli kayıt Web Crypto ile yapılır. Her günlük için rastgele 16 bayt tuz, PBKDF2-SHA-256 ile 600.000 yineleme ve dışarı aktarılamayan AES-256-GCM anahtarı kullanılır. Her yazımda yeni 12 bayt IV üretilir. IndexedDB kaydı ve yedek yalnızca sürüm, tuz, IV ve şifreli veri içerir. İçeri aktarılan kayıtlar boyut ve veri şeması açısından doğrulanır.
+- Kalıcı günlük yenilemede, 10 dakika hareketsizlikte veya en az 1 dakika arka planda kaldığında kilitlenir. Tarayıcı arka plan zamanlayıcılarını durdurursa kilit, sayfaya dönüşte kontrol edilir. Başka bir sekmedeki kaydın üzerine yazılmasını önlemek için kayıt sürümü IndexedDB işlemi içinde karşılaştırılır.
+- Şifreleme, kilitlenmiş günlüğün saklanan kopyasını korur. Açık sekmenin içeriğini cihaz erişimi olan kişiler görebilir. Ortak cihazlarda ayrılmadan önce **Kilitle** düğmesini kullan. Tarayıcı izin vermiyorsa geçici mod kullanılabilir. Çevrimdışı önbellek dil bazlı izin listesiyle sınırlıdır. Antrenman, parola, yedek veya API yanıtlarını içermez.
 
 - Sıkı içerik güvenlik politikası yalnızca aynı kaynaktan betik, stil, font, görsel ve bağlantı kabul eder. Gömülü çerçeveler, nesneler, harici form hedefleri, kamera, mikrofon, konum, ekran yakalama ve ödeme izinleri kısıtlı.
 - Sunucu HSTS, nosniff, DENY, no-referrer ve aynı kaynak politikalarını iletir. HSTS tarayıcıda HTTPS üzerinden uygulanır. Üretimde TLS ve HTTPS yönlendirmesi barındırma katmanında sağlanmalı.
@@ -70,10 +88,11 @@ Node.js sunucusu yerine CDN kullanıldığında yalnızca temiz derleme çıktı
 ```sh
 npm run check
 WEBKIT=1 node tests/browser.mjs
+WEBKIT=1 node tests/journal-browser.mjs
 ```
 
-Playwright için sistem Chromium’u veya Playwright Chromium ve ikinci komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
+Playwright için sistem Chromium’u veya Playwright Chromium ve son iki komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
 
-Bu sürümde 5 otomatik birim ve bütünleşme testi geçti. Chromium ve WebKit üzerinde 33 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Seçili görünümlerde axe erişilebilirlik denetimi geçti.
+Bu sürümde 9 otomatik birim ve bütünleşme testi geçti. Chromium ve WebKit üzerinde 35 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Günlükte parola, kilit, yedekten geri yükleme, CSV, cihazdan silme, iki sekme arasında değişiklik, ekipmansız kayıt ve çevrimdışı yeniden açma senaryoları da test edildi. Seçili görünümlerde axe erişilebilirlik denetimi çalıştırıldı.
 
 Bunlar gerçek iPhone testi, WCAG sertifikası, bağımsız güvenlik denetimi veya üretim performans ölçümü değildir. Canlı SMTP teslimatı ve gerçek App Store yönlendirmesi henüz sınanmadı.

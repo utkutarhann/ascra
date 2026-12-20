@@ -187,6 +187,12 @@ export const articles = {
       'No website account is required. Connection information is used to serve the page. Site code does not log requests. Hosting provider logs require separate review.',
     ],
     [
+      'Web günlüğü',
+      'Antrenmanlar ve günlük parolan sunucuya iletilmez. Geçici kayıtlar sayfayı yenileyince silinir. Cihaza kaydet seçeneği, planını ve kayıtlarını bu tarayıcıda şifreler. Site verilerini temizlemek veya Ayarlar bölümünden günlüğü silmek bu kopyayı kaldırır. İndirdiğin dosyaları ayrıca silmelisin. CSV dosyaları şifresizdir. Unutulan parola kurtarılamaz.',
+      'Web journal',
+      'Your workouts and journal passphrase stay on your device. Temporary entries disappear on reload. Save on device encrypts your plan and entries in this browser. Clearing site data or deleting your journal in Settings removes that copy. Delete any downloaded files separately. CSV files are unencrypted. A lost passphrase cannot be recovered.',
+    ],
+    [
       'Uygulama verileri',
       'Hesap bilgileri giriş için, setler ve isteğe bağlı ölçümler haftalık plan için, satın alma durumu Premium erişimi için kullanılacak. Hesap silme talebi bu kayıtları kapsar. Apple’ın tuttuğu kayıtlar kendi kurallarına tabidir.',
       'App data',
@@ -253,10 +259,16 @@ export const articles = {
       'This version uses no advertising cookies, analytics or third-party trackers. Fonts and images are served directly by the site.',
     ],
     [
+      'Günlük ve çevrimdışı kullanım',
+      'Cihaza kaydet seçeneğiyle şifreli kayıtlar tarayıcının IndexedDB alanında tutulur. Çevrimdışı kullanımı açarsan seçtiğin dildeki günlük arayüzü, yazı tipleri ve görseller de önbelleğe alınır. Günlüğün Ayarlar bölümünden bu iki özelliği ayrı ayrı yönetebilirsin.',
+      'Journal and offline access',
+      'Save on device stores an encrypted journal in IndexedDB. Enabling offline access caches the journal interface, fonts and images for the selected language. You can manage each option separately in journal settings.',
+    ],
+    [
       'Dil seçimi',
-      'Dil sayfanın adresine bağlıdır. Site, tercihini saklamak için çerez veya yerel depolama kullanmaz. Önizleme platformunun oturum çerezleri kendi politikasına tabidir.',
+      'Dil sayfanın adresine bağlıdır. Site, dil tercihini saklamak için çerez veya yerel depolama kullanmaz. Önizleme platformunun oturum çerezleri kendi politikasına tabidir.',
       'Language',
-      'The URL determines your language. The website sets no cookies or browser storage for preferences. The preview platform manages its own session cookies.',
+      'The URL determines your language. The website sets no cookies or browser storage to remember the language. The preview platform manages its own session cookies.',
     ],
   ],
   kvkk: [

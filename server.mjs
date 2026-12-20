@@ -13,6 +13,8 @@ const mime = {
   '.svg': 'image/svg+xml',
   '.xml': 'application/xml',
   '.webp': 'image/webp',
+  '.webmanifest': 'application/manifest+json',
+  '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.txt': 'text/plain; charset=utf-8',
   '': 'application/json',
@@ -43,7 +45,15 @@ export function app(cfg, send) {
         const data = readFileSync('dist/' + file)
         if (code === 503) res.setHeader('Retry-After', 300)
         if (code === 200)
-          res.setHeader('Cache-Control', file.endsWith('.html') ? 'no-cache' : 'public, max-age=1800')
+          res.setHeader(
+            'Cache-Control',
+            file.endsWith('.html') ||
+              file.endsWith('.webmanifest') ||
+              file.endsWith('.js') ||
+              file.endsWith('.css')
+              ? 'no-cache'
+              : 'public, max-age=1800',
+          )
         res.writeHead(code, { 'Content-Type': mime[extname(file)], 'Content-Length': data.length })
         res.end(req.method === 'HEAD' ? undefined : data)
       } catch {

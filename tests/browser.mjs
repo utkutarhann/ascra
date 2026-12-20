@@ -1,56 +1,19 @@
-import { chromium, webkit } from 'playwright'
-import { AxeBuilder } from '@axe-core/playwright'
-import { existsSync, readFileSync } from 'node:fs'
-import { once } from 'node:events'
+import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
-import { app } from '../server.mjs'
-import { settings } from '../lib/config.mjs'
-
-const server = app(settings({})).listen(0, '127.0.0.1')
-await once(server, 'listening')
-const origin = 'http://127.0.0.1:' + server.address().port
-const browser = process.env.WEBKIT
-  ? await webkit.launch({ executablePath: process.env.WEBKIT_PATH })
-  : await chromium.launch({
-      executablePath:
-        process.env.CHROMIUM_PATH || (existsSync('/usr/bin/chromium') ? '/usr/bin/chromium' : undefined),
-    })
-const ctx = await browser.newContext({ reducedMotion: 'reduce', isMobile: true, hasTouch: true })
-const page = await ctx.newPage(),
-  errors = [],
-  issues = []
-page.setDefaultTimeout(4000)
-page.on('pageerror', (e) => errors.push(e.message))
-page.on('console', (m) => {
-  if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text())
-})
-page.on('request', (req) => {
-  if (!req.url().startsWith(origin + '/') || req.method() !== 'GET') errors.push(req.url())
-})
-const go = (p) => page.goto(origin + p)
-const tap = (sel) => page.locator(sel).first().tap()
-const visible = async (sel) => assert.ok(await page.locator(sel).first().isVisible(), sel)
-async function fits() {
-  const mismatch = await page.evaluate(() =>
-    [document.documentElement, ...document.querySelectorAll('#view,.tabs')]
-      .filter((el) => el.scrollWidth > el.clientWidth + 2)
-      .map((el) => [el.tagName, el.className, el.scrollWidth, el.clientWidth]),
-  )
-  if (mismatch.length) issues.push([page.url(), page.viewportSize(), mismatch])
-}
-async function axe(label) {
-  const a = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
-    .analyze()
-  for (const r of a.violations)
-    issues.push([
-      page.url(),
-      label,
-      r.id,
-      r.nodes.map((n) => n.target).slice(0, 5),
-      r.nodes[0].failureSummary.slice(0, 180),
-    ])
-}
+import {
+  server,
+  origin,
+  browser,
+  ctx,
+  page,
+  issues,
+  errors,
+  go,
+  tap,
+  visible,
+  fits,
+  axe,
+} from './harness.mjs'
 try {
   const routes = Object.entries(JSON.parse(readFileSync('dist/routes.json'))).filter(([, v]) =>
     v.endsWith('.html'),

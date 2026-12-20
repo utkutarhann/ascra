@@ -1713,3 +1713,14 @@ td:last-child {
 .visual.isolated:after {
   display: none;
 }
+
+.head-cta svg.icon:first-child {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+@media (max-width: 360px) {
+  .head-cta svg.icon:first-child {
+    display: none;
+  }
+}

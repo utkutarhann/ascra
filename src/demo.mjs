@@ -63,6 +63,7 @@ export function demoHTML(t, alt, home) {
     <p>${t('Haftalık planını denemek için Plan → Düzenle bölümünden hedefini, gün sayısını ve ekipmanını seç. Bugün ekranından antrenmana başla.', 'In Plan → Edit, pick your goal, training days and equipment. Start a workout from Today.')}</p>
     <p>${t('Yalnızca örnek veriler kullan. Kayıtların sunucuya gitmez. Sayfayı yenilediğinde veya dil değiştirdiğinde sıfırlanır. Öneriler örnek kurallara dayanır.', 'Use sample data only. Entries stay in memory and reset when you reload or switch languages. Suggestions use sample rules.')}</p>
     <p>${t('18 yaş ve üzeri için hazırlanmıştır. Tıbbi tavsiye içermez.', 'For ages 18 and up. No medical advice is provided.')}</p>
+    <p><a class="more" href="${t('/tr/journal', '/journal')}">${t('Kendi günlüğümü aç', 'Open my journal')} ${icon('ArrowUpRight')}</a></p>
     <button class="pill" id="dismiss-info">${t('Anladım', 'Got it')}</button></dialog>
     <div id="view"><noscript>${t('Demoyu kullanmak için JavaScript’i aç.', 'Enable JavaScript to use this demo.')}</noscript></div>
     <div role="status" id="feedback" class="sr"></div>

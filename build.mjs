@@ -1,15 +1,17 @@
-import { mkdir, cp, copyFile, writeFile } from 'node:fs/promises'
+import { mkdir, cp, copyFile, writeFile, readFile } from 'node:fs/promises'
 import { render, pages, path } from './src/site.mjs'
 import { symbol } from './src/graphics.mjs'
 import { headers, settings } from './lib/config.mjs'
 import QRCode from 'qrcode'
 import sharp from 'sharp'
+import { createHash } from 'node:crypto'
 
 const cfg = settings()
 const out = './dist/'
 await mkdir(out, { recursive: true })
 await cp('public', out, { recursive: true })
-for (const file of ['site.js', 'site.css', 'demo.js', 'demo.css']) {
+const journalFiles = ['journal.js', 'journal-model.js', 'vault.js', 'journal.css']
+for (const file of ['site.js', 'site.css', 'demo.js', 'demo.css', ...journalFiles]) {
   await copyFile('src/' + file, out + file)
 }
 for (const ext of ['', '-ext'])
@@ -36,7 +38,7 @@ for (const lang of ['tr', 'en']) {
     await mkdir(out + file.split('/').slice(0, -1).join('/'), { recursive: true })
     await writeFile(out + file, render(id, lang, cfg))
     routes[p] = file
-    if (!['missing', 'maintenance', 'demo'].includes(id)) site.push(p)
+    if (!['missing', 'maintenance', 'demo', 'journal'].includes(id)) site.push(p)
   }
   const title =
     lang === 'tr' ? ['Sen geliştikçe', 'planın da gelişir.'] : ['Train smarter.', 'Grow stronger.']
@@ -49,6 +51,64 @@ for (const lang of ['tr', 'en']) {
     .jpeg({ quality: 88 })
     .toFile(out + 'share-' + lang + '.jpg')
 }
+for (const size of [192, 512]) {
+  const artwork = Buffer.from(
+    `<svg width="${size}" height="${size}" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><rect width="64" height="64" fill="#121510"/><g transform="translate(11 15)" fill="#c1fa54">${symbol}</g></svg>`,
+  )
+  await sharp(artwork)
+    .png()
+    .toFile(out + 'journal-' + size + '.png')
+}
+for (const lang of ['en', 'tr']) {
+  const start = path('journal', lang)
+  await writeFile(
+    out + 'journal-' + lang + '.webmanifest',
+    JSON.stringify({
+      id: start,
+      name: lang === 'tr' ? 'Ascra Günlük' : 'Ascra Journal',
+      short_name: 'Ascra',
+      lang,
+      start_url: start,
+      scope: start,
+      display: 'standalone',
+      background_color: '#090a0b',
+      theme_color: '#090a0b',
+      icons: [192, 512].map((size) => ({
+        src: '/journal-' + size + '.png',
+        type: 'image/png',
+        sizes: size + 'x' + size,
+        purpose: 'any maskable',
+      })),
+    }),
+  )
+}
+const shellFiles = [
+  ...journalFiles,
+  'site.css',
+  'athlete-540.webp',
+  'workout.webp',
+  'icon.svg',
+  'inter.woff2',
+  'inter-ext.woff2',
+  'journal-192.png',
+  'journal-512.png',
+]
+const workerTemplate = await readFile('src/offline.js', 'utf8')
+const revision = createHash('sha256').update(workerTemplate)
+for (const file of [
+  ...shellFiles,
+  'journal.html',
+  'tr/journal.html',
+  'journal-en.webmanifest',
+  'journal-tr.webmanifest',
+])
+  revision.update(await readFile(out + file))
+await writeFile(
+  out + 'offline.js',
+  workerTemplate
+    .replace('__REVISION__', revision.digest('hex').slice(0, 16))
+    .replace('__FILES__', JSON.stringify(shellFiles.map((s) => '/' + s))),
+)
 const aasa = '.well-known/apple-app-site-association'
 await mkdir(out + '.well-known', { recursive: true })
 await writeFile(
@@ -96,6 +156,12 @@ for (const f of [
   'site.css',
   'demo.js',
   'demo.css',
+  ...journalFiles,
+  'journal-192.png',
+  'journal-512.png',
+  'journal-tr.webmanifest',
+  'journal-en.webmanifest',
+  'offline.js',
   'sitemap.xml',
   'robots.txt',
   aasa,

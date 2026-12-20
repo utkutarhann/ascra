@@ -339,6 +339,13 @@ function profile() {
         'This is a sample week. Entries stay in memory and disappear when you reload.',
       ),
     ) +
+    '<a class="app-row" href="' +
+    (tr ? '/tr' : '') +
+    '/journal">' +
+    svg('LockKeyhole') +
+    t('Kendi günlüğümü aç', 'Open my own journal') +
+    arrow +
+    '</a>' +
     row('customize', 'Settings2', t('Plan tercihleri', 'Plan settings')) +
     btn(
       'theme',

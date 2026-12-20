@@ -1,6 +1,7 @@
 import { pages, articles } from '../content/pages.mjs'
 import { faq } from '../content/faq.mjs'
 import { icon, mark, apple, sample, visual } from './graphics.mjs'
+import { journalHTML } from './journal.mjs'
 import { demoHTML } from './demo.mjs'
 
 pages.demo = [
@@ -9,6 +10,13 @@ pages.demo = [
   'Ascra mobil uygulamasını örnek verilerle keşfet.',
   'Try the app',
   'Explore the Ascra mobile app with sample data.',
+]
+pages.journal = [
+  '/journal',
+  'Antrenman günlüğü',
+  'Antrenmanlarını kaydet, haftalık ilerlemeni gör ve istersen günlüğünü bu cihazda şifreyle sakla.',
+  'Workout journal',
+  'Log workouts, track weekly progress and save an encrypted journal on this device if you choose.',
 ]
 export { pages }
 export function path(id, lang) {
@@ -51,11 +59,11 @@ export function render(id, lang, cfg) {
       <details class="languages"><summary aria-label="${t('TR · Dil seç', 'EN · Choose language')}">${icon('Globe2')} ${lang.toUpperCase()} ${icon('ChevronDown')}</summary>
         <div><a lang="${other}" hreflang="${other}" href="${alt}">${t('English', 'Türkçe')} ${icon('ArrowUpRight')}</a></div>
       </details>
-      <a class="pill head-cta" href="${download}">${apple} ${cfg.store ? t('App Store’dan indir', 'Download') : 'App Store'} ${icon('ArrowUpRight')}</a>
+      <a class="pill head-cta" href="${cfg.store ? download : link('journal')}">${cfg.store ? apple : icon('NotebookPen')} ${cfg.store ? t('App Store’dan indir', 'Download') : t('Günlüğüm', 'My journal')} ${icon('ArrowUpRight')}</a>
       <button class="menu mob" type="button" aria-label="${t('Menü', 'Menu')}" aria-expanded="false" aria-controls="main-nav">${icon('Menu')}${icon('X')}</button>
     </div></div></header>`
   const footer = `<footer><div class="wrap"><div class="footer-links"><div>${logo}<p>${t('Gelişimini takip et.', 'Track your progress.')}</p></div>
-    <div><strong>${t('Ürün', 'Product')}</strong>${a('how')}${a('pricing')}${a('privacy')}${a('demo')}${a('download', 'App Store')}</div>
+    <div><strong>${t('Ürün', 'Product')}</strong>${a('how')}${a('pricing')}${a('privacy')}${a('journal')}${a('demo')}${a('download', 'App Store')}</div>
     <div><strong>Ascra</strong>${a('about')}${a('support')}${a('faq', small.faq)}${a('delete')}</div>
     <div><strong>${t('Yasal', 'Legal')}</strong>${a('policy')}${a('terms')}${a('subscription')}${a('cookies')}${tr ? a('kvkk') : ''}</div></div>
     <div class="credits">© Ascra ${new Date().getFullYear()}<span>${t('18 yaş ve üzeri için', 'For ages 18 and up')}</span></div></div></footer>`
@@ -83,7 +91,7 @@ export function render(id, lang, cfg) {
       'ChartNoAxesCombined',
       t('Akıllı takip', 'Smart tracking'),
       t('Her set, her tekrar kayıtta.', 'Every set and rep logged.'),
-      'demo',
+      'journal',
     ],
     [
       'ScanLine',
@@ -185,6 +193,7 @@ export function render(id, lang, cfg) {
   }
   function body() {
     if (id === 'home') return home()
+    if (id === 'journal') return journalHTML(t, link('home'))
     if (id === 'demo') return demoHTML(t, alt, link('home'))
     if (id === 'download')
       return `<section class="wrap hero-layout download"><div class="hero-text"><div class="eyebrow">${cfg.store ? 'App Store' : t('Yakında App Store’da', 'Coming soon to the App Store')}</div><h1>${title(id)}</h1><p>${intro(id)} ${cfg.store ? '' : t('Uygulama henüz yayımlanmadı. Beklerken örnek bir haftayı deneyebilirsin.', 'The app is not live yet. Explore a sample week while you wait.')}</p>
@@ -253,17 +262,20 @@ export function render(id, lang, cfg) {
             ...(cfg.store ? { downloadUrl: cfg.store } : {}),
           }
         : null
-  const demo = id === 'demo'
+  const demo = id === 'demo',
+    journal = id === 'journal',
+    isApp = demo || journal
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090a0b">
     <title>${metaTitle}</title><meta name="description" content="${intro(id)}">
     <meta property="og:title" content="${metaTitle}"><meta property="og:description" content="${intro(id)}"><meta property="og:type" content="website"><meta property="og:image" content="${cfg.origin}/share-${lang}.jpg">
     <link rel="canonical" href="${cfg.origin}${url}">
     ${(id === 'kvkk' ? ['tr'] : ['tr', 'en', 'x-default']).map((l) => `<link rel="alternate" hreflang="${l}" href="${cfg.origin}${path(id, l)}">`).join('')}
-    ${!cfg.index || demo || ['maintenance', 'missing'].includes(id) ? '<meta name="robots" content="noindex,nofollow">' : ''}
+    ${!cfg.index || isApp || ['maintenance', 'missing'].includes(id) ? '<meta name="robots" content="noindex,nofollow">' : ''}
     ${cfg.store ? `<meta name="apple-itunes-app" content="app-id=${cfg.appleId}">` : ''}
     <link rel="icon" href="/icon.svg"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="/site.css">${demo ? '<link rel="stylesheet" href="/demo.css">' : ''}
+    ${journal ? `<link rel="manifest" href="/journal-${lang}.webmanifest"><link rel="apple-touch-icon" href="/journal-192.png"><link rel="stylesheet" href="/journal.css"><meta name="apple-mobile-web-app-capable" content="yes">` : ''}
     ${ld ? '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...ld }).replaceAll('<', '\\u003c') + '</script>' : ''}
-    <script src="/${demo ? 'demo' : 'site'}.js" defer></script></head>
-    <body class="${id}"${cfg.store && id === 'download' ? ' data-store="' + escapeHTML(cfg.store) + '&amp;ct=download-' + lang + '"' : ''}>${demo ? '' : header}<main id="main">${body()}</main>${demo ? '' : footer}</body></html>`
+    ${journal ? '<script type="module" src="/journal.js"></script>' : `<script src="/${demo ? 'demo' : 'site'}.js" defer></script>`}</head>
+    <body class="${id}"${cfg.store && id === 'download' ? ' data-store="' + escapeHTML(cfg.store) + '&amp;ct=download-' + lang + '"' : ''}>${isApp ? '' : header}<main id="main">${body()}</main>${isApp ? '' : footer}</body></html>`
 }

@@ -12,7 +12,7 @@ const cfg = settings({})
 const routes = JSON.parse(readFileSync('dist/routes.json'))
 test('Every localized page links only to valid paths, no inline event handlers or external assets', () => {
   const pages = Object.entries(routes).filter(([, file]) => file.endsWith('.html'))
-  assert.equal(pages.length, 33)
+  assert.equal(pages.length, 35)
   for (const [path, file] of pages) {
     const html = readFileSync('dist/' + file, 'utf8')
     assert.ok(html.includes('<html lang="' + (path.startsWith('/tr') ? 'tr' : 'en') + '">'))
