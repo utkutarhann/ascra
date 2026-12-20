@@ -8,7 +8,7 @@ import { settings } from '../lib/config.mjs'
 
 import { authConfig } from '../lib/auth.mjs'
 
-const accountRun = process.argv[1].endsWith('/account-browser.mjs')
+const accountRun = /\/(account|profile)-browser\.mjs$/.test(process.argv[1])
 const site = settings({})
 const server = app(site, undefined, authConfig(accountRun ? { AUTH_MODE: 'demo' } : {})).listen(
   0,

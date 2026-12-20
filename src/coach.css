@@ -760,3 +760,233 @@ details[open] > .schedule-row .icon {
   flex: 1;
   min-width: 75px;
 }
+
+.stage-bar.five {
+  grid-template-columns: repeat(5, 1fr);
+}
+.wizard {
+  animation: welcome-step 0.26s ease-out;
+}
+@keyframes welcome-step {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wizard {
+    animation: none;
+  }
+}
+.personal-art {
+  background:
+    radial-gradient(ellipse at 78% 20%, #6c774355, transparent 66%), linear-gradient(120deg, #242e22, #192121);
+}
+.bio-fields,
+.metric-grid,
+.day-presets,
+.week-compare {
+  display: grid;
+  gap: 9px;
+  margin: 18px 0;
+}
+.bio-fields {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.bio-fields.measures,
+.metric-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.bio-fields label,
+.bio-select {
+  display: grid;
+  gap: 8px;
+  color: #dce0e3;
+  font-weight: 540;
+  font-size: 14px;
+  align-content: end;
+}
+.bio-fields input,
+.bio-select select {
+  width: 100%;
+  font-size: 16px;
+  border-radius: 13px;
+  border: 1px solid #ffffff24;
+  background: #212429;
+  min-height: 49px;
+  color: var(--ink, #fff);
+  padding: 11px 9px;
+  min-width: 0;
+}
+.bio-select {
+  margin: 14px 0;
+}
+.bio-fields input::placeholder {
+  color: #a0a5aa;
+}
+.bio-select select {
+  color-scheme: dark;
+}
+#objective .choices {
+  display: grid;
+  grid-template-columns: 1fr;
+}
+#objective .choices b {
+  text-align: left;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+}
+#objective .choices b:after {
+  content: '';
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px currentColor;
+  width: 13px;
+  height: 13px;
+}
+#objective input:checked + b:after {
+  box-shadow:
+    inset 0 0 0 4px currentColor,
+    0 0 0 1px currentColor;
+}
+.day-presets {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.day-presets button {
+  padding: 9px 2px;
+  font-size: 14px;
+  font-weight: 560;
+  background: #25282e;
+  color: #fff;
+  min-height: 44px;
+  border-radius: 13px;
+}
+.day-presets button[aria-pressed='true'] {
+  color: #0b1005;
+  background: var(--lime);
+}
+.energy-box {
+  padding: 16px;
+  border-radius: 18px;
+  background:
+    radial-gradient(ellipse at 90% 0%, #424e36, transparent 65%), linear-gradient(120deg, #20291c, #1a211c);
+  border: 1px solid #bbfa5030;
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 8px;
+  font-size: 14px;
+  color: #eef4e6;
+  font-variant-numeric: tabular-nums;
+}
+.energy-box > span,
+.pr-line,
+.nutrition .link-btn {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  color: var(--lime);
+}
+.energy-box > span {
+  font-size: 13px;
+  font-weight: 570;
+}
+.energy-box strong {
+  font-size: clamp(23px, 7.6vw, 34px);
+  font-weight: 650;
+  letter-spacing: -0.045em;
+  color: #fff;
+}
+.energy-box strong small {
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+.energy-box summary {
+  font-size: 14px;
+  font-weight: 600;
+  color: #e3efc9;
+  cursor: pointer;
+  min-height: 32px;
+  padding-top: 8px;
+}
+.energy-box details .explain {
+  margin-top: 8px;
+  color: #d9e3d9;
+}
+.week-compare {
+  grid-template-columns: 1fr auto auto;
+  font-size: 14px;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.week-compare b {
+  text-align: right;
+  font-weight: 540;
+}
+.week-compare b:nth-child(3n) {
+  color: var(--lime);
+}
+.pr-line {
+  margin-top: 15px;
+  flex-wrap: wrap;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.pr-line span {
+  flex: 1;
+  color: white;
+  min-width: 92px;
+}
+.metric-grid > div {
+  background: #24282e;
+  border-radius: 14px;
+  padding: 13px;
+  display: grid;
+  gap: 5px;
+}
+.metric-grid strong {
+  font-size: 21px;
+  letter-spacing: -0.03em;
+}
+.metric-grid small,
+.metric-grid span {
+  font-size: 13px;
+  color: #c4cacd;
+}
+@media (max-width: 360px) {
+  .bio-fields label {
+    font-size: 12px;
+  }
+  .bio-fields {
+    gap: 5px;
+  }
+  .bio-fields input {
+    padding: 9px 6px;
+  }
+  .day-presets button {
+    font-size: 12px;
+  }
+  .energy-box {
+    padding: 12px;
+  }
+  .energy-box strong small {
+    font-size: 12px;
+  }
+}
+
+.wizard-nav + .soft {
+  margin-top: 9px;
+}
+.wizard:has(.week-list) .wizard-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: #181b1e;
+  padding: 8px 0;
+  border-radius: 14px;
+}
+.wizard:has(.week-list) .adult {
+  scroll-margin-bottom: 84px;
+}

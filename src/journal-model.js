@@ -89,6 +89,190 @@ export const routines = {
     lower: ['squat', 'lunge', 'bridge', 'sidestep', 'toe'],
   },
 }
+// Profile data lives only inside the encrypted journal. Empty fields stay unset.
+export const genderChoices = ['private', 'woman', 'man', 'other']
+export const fields = ['weight', 'waist', 'chest', 'hips']
+export const limits = { weight: [20, 500], waist: [20, 350], chest: [20, 350], hips: [20, 350] }
+export const validMeasurement = (field, n) =>
+  n === null ||
+  (typeof n === 'number' && n >= limits[field][0] && n <= limits[field][1] && Number(n.toFixed(1)) === n)
+export function profileFor(book) {
+  return (
+    book.profile || {
+      completed: false,
+      age: null,
+      gender: 'private',
+      height: null,
+      purpose: 'maintain',
+      activity: null,
+      estimate: false,
+      size: 5,
+      measurements: [],
+    }
+  )
+}
+function mutableProfile(book) {
+  gymBook(book)
+  book.profile = profileFor(book)
+  book.version = 4
+  return book.profile
+}
+export function recordMetrics(book, day, changes) {
+  const profile = mutableProfile(book)
+  const old = profile.measurements.find((x) => x.day === day)
+  const item = { day }
+  for (const field of fields) {
+    const n = Object.hasOwn(changes, field) ? changes[field] : (old?.[field] ?? null)
+    ensure(validMeasurement(field, n))
+    item[field] = n
+  }
+  profile.measurements = profile.measurements.filter((x) => x.day !== day)
+  if (fields.some((k) => item[k] !== null)) profile.measurements.push(item)
+  profile.measurements.sort((a, b) => a.day.localeCompare(b.day))
+}
+export function currentWeight(book) {
+  return book.profile?.measurements.findLast((x) => x.weight !== null)?.weight ?? null
+}
+export const activityFactors = { light: 1.4, medium: 1.6, high: 1.8 }
+export const purposes = ['gain', 'lose', 'maintain']
+export function calorieEstimate(p, weight) {
+  if (!p?.estimate) return { status: 'off' }
+  const { age, gender, height, purpose, activity } = p
+  if (
+    !integer(age, 18, 120) ||
+    !integer(height, 100, 250) ||
+    !['woman', 'man'].includes(gender) ||
+    !weight ||
+    !validMeasurement('weight', weight) ||
+    !Object.hasOwn(activityFactors, activity) ||
+    !purposes.includes(purpose)
+  )
+    return { status: 'missing' }
+  // Mifflin et al. (1990), PMID 2305711. PAL includes training, so no exercise calories are added.
+  const rest = 10 * weight + 6.25 * height - 5 * age + (gender === 'man' ? 5 : -161)
+  const bmi = weight / (height / 100) ** 2
+  const factor = activityFactors[activity]
+  const maintenance = rest * factor
+  // Conservative product limits and illustrative ranges, not clinical cut-offs or prescriptions.
+  if (
+    age < 19 ||
+    age > 78 ||
+    bmi < 18.5 ||
+    bmi >= 40 ||
+    maintenance < 1500 ||
+    maintenance > 4800 ||
+    (purpose === 'lose' && (bmi < 20 || maintenance * 0.9 < 1500)) ||
+    (purpose === 'gain' && bmi >= 30)
+  )
+    return { status: 'review' }
+  const [low, high] = { gain: [1.05, 1.1], lose: [0.9, 0.95], maintain: [0.97, 1.03] }[purpose]
+  const round = (n) => Math.round(n / 10) * 10
+  return {
+    status: 'ready',
+    rest: Math.round(rest),
+    factor,
+    maintenance: round(maintenance),
+    low: round(maintenance * low),
+    high: round(maintenance * high),
+  }
+}
+export function saveProfile(book, { age, gender, size, weight, height, purpose, activity, estimate }, date) {
+  ensure(age === null || integer(age, 18, 120))
+  ensure(genderChoices.includes(gender) && [3, 5, 6].includes(size))
+  const profile = mutableProfile(book)
+  Object.assign(profile, { completed: true, age, gender, size, height, purpose, activity, estimate })
+  validateProfile(profile)
+  if (weight !== null && weight !== currentWeight(book)) recordMetrics(book, date, { weight })
+}
+function validateProfile(profile) {
+  shape(profile, [
+    'completed',
+    'age',
+    'gender',
+    'size',
+    'height',
+    'purpose',
+    'activity',
+    'estimate',
+    'measurements',
+  ])
+  ensure(profile.height === null || integer(profile.height, 100, 250))
+  ensure(purposes.includes(profile.purpose) && typeof profile.estimate === 'boolean')
+  ensure(
+    profile.activity === null ||
+      (typeof profile.activity === 'string' && Object.hasOwn(activityFactors, profile.activity)),
+  )
+  ensure(typeof profile.completed === 'boolean' && (profile.age === null || integer(profile.age, 18, 120)))
+  ensure(genderChoices.includes(profile.gender) && [3, 5, 6].includes(profile.size))
+  ensure(Array.isArray(profile.measurements) && profile.measurements.length <= 6000)
+  let previous = ''
+  for (const row of profile.measurements) {
+    shape(row, ['day', ...fields])
+    ensure(
+      typeof row.day === 'string' &&
+        /^20\d\d-\d\d-\d\d$/.test(row.day) &&
+        shift(row.day, 0) === row.day &&
+        row.day > previous,
+    )
+    ensure(fields.some((k) => row[k] !== null) && fields.every((k) => validMeasurement(k, row[k])))
+    previous = row.day
+  }
+}
+
+const sixth = {
+  gym: { full: 'legcurl', upper: 'extension', lower: 'legcurl' },
+  home: { full: 'superman', upper: 'wall', lower: 'kicks' },
+}
+export function exerciseIds(mode, routine, size = 5, level = 'regular') {
+  const ids = routines[mode][routine].slice(0, size)
+  if (size === 6) ids.push(sixth[mode][routine])
+  if (mode === 'home' && level === 'new') {
+    if (routine === 'full') ids[1] = 'wall'
+    if (routine === 'upper') {
+      ids[0] = 'wall'
+      ids[2] = 'tap'
+      if (size >= 5) ids[4] = 'push'
+      if (size === 6) ids[5] = 'pike'
+    }
+  }
+  return ids
+}
+export function plannedIds(book, mode, routine, day) {
+  const program = book.program
+  return !program || day < program.start
+    ? routines[mode][routine]
+    : exerciseIds(mode, routine, book.profile?.size, program.level)
+}
+export function estimatedMinutes(size, sets, rest) {
+  return Math.round((300 + size * sets * 40 + size * (sets - 1) * rest + (size - 1) * 60) / 60)
+}
+
+// A personal best compares a completed session only with earlier completed sessions.
+export function bests(book, session) {
+  if (!session.done) return []
+  const previous = new Map()
+  const peak = (m) => {
+    const track = session.mode === 'home' ? 'reps' : tracking(book, m.id)
+    const rows = m.sets.filter((s) => s.checked)
+    if (!rows.length) return null
+    return Math.max(...rows.map((s) => (track === 'time' ? s.minutes : track === 'load' ? s.kg : s.reps)))
+  }
+  for (const old of book.sessions) {
+    if (!old.done || old.day >= session.day) continue
+    for (const m of old.moves) {
+      const value = peak(m)
+      if (value !== null) previous.set(m.id, Math.max(value, previous.get(m.id) ?? 0))
+    }
+  }
+  return session.moves.flatMap((m) => {
+    const prior = previous.get(m.id),
+      best = peak(m)
+    return prior !== undefined && best !== null && best > prior
+      ? [{ id: m.id, prior, best, track: tracking(book, m.id) }]
+      : []
+  })
+}
+
 export const completedSets = (s) => s.moves.flatMap((m) => m.sets).filter((l) => l.checked)
 export const volume = (s) => completedSets(s).reduce((a, b) => a + b.kg * b.reps, 0)
 
@@ -144,7 +328,7 @@ export function makeWorkout(
     until: 0,
     focus: 0,
     done: false,
-    moves: routines[mode][routine].map((id) => makeMovement(book, day, id)),
+    moves: plannedIds(book, mode, routine, day).map((id) => makeMovement(book, day, id)),
   }
 }
 function ensure(condition) {
@@ -162,15 +346,18 @@ const integer = (n, min, max) => Number.isInteger(n) && n >= min && n <= max
 export function validate(book) {
   shape(
     book,
-    book?.version === 3
-      ? ['version', 'plan', 'sessions', 'program', 'decisions', 'equipment']
-      : book?.version === 2
-        ? ['version', 'plan', 'sessions', 'program', 'decisions']
-        : ['version', 'plan', 'sessions'],
+    book?.version === 4
+      ? ['version', 'plan', 'sessions', 'program', 'decisions', 'equipment', 'profile']
+      : book?.version === 3
+        ? ['version', 'plan', 'sessions', 'program', 'decisions', 'equipment']
+        : book?.version === 2
+          ? ['version', 'plan', 'sessions', 'program', 'decisions']
+          : ['version', 'plan', 'sessions'],
   )
-  ensure([1, 2, 3].includes(book.version) && Array.isArray(book.sessions) && book.sessions.length <= 6000)
+  if (book.version === 4) validateProfile(book.profile)
+  ensure([1, 2, 3, 4].includes(book.version) && Array.isArray(book.sessions) && book.sessions.length <= 6000)
   const catalog = new Map()
-  if (book.version === 3) {
+  if (book.version >= 3) {
     ensure(Array.isArray(book.equipment) && book.equipment.length <= 2000)
     const names = new Set()
     for (const item of book.equipment) {
@@ -224,7 +411,7 @@ export function validate(book) {
     ensure(typeof s.done === 'boolean' && [8, 10, 12].includes(s.goal) && integer(s.until, 0, 4102444800000))
     ensure(
       Array.isArray(s.moves) &&
-        integer(s.moves.length, 1, book.version === 3 ? maxMoves : 12) &&
+        integer(s.moves.length, 1, book.version >= 3 ? maxMoves : 12) &&
         integer(s.focus, 0, s.moves.length - 1),
     )
     const ids = new Set()
@@ -234,7 +421,7 @@ export function validate(book) {
       const added = extra(m.id) || catalog.get(m.id)
       ensure(
         added
-          ? book.version === 3 && s.mode === 'gym'
+          ? book.version >= 3 && s.mode === 'gym'
           : Object.hasOwn(movements, m.id) && movements[m.id][2] === s.mode,
       )
       ids.add(m.id)
@@ -291,7 +478,7 @@ export function exportCSV(book, lang) {
       ? ['Tarih', 'Hareket', 'Set', 'kg', 'Tekrar', 'Durum']
       : ['Date', 'Exercise', 'Set', 'kg', 'Reps', 'Status'],
   ]
-  if (book.version === 3)
+  if (book.version >= 3)
     rows[0].push(...(lang === 'tr' ? ['Alet', 'Dakika', 'km'] : ['Equipment', 'Minutes', 'km']))
   const sorted = [...book.sessions].sort((a, b) => a.day.localeCompare(b.day))
   for (const s of sorted) {
@@ -312,7 +499,7 @@ export function exportCSV(book, lang) {
             s.mode === 'gym' && tracking(book, m.id) === 'load' ? l.kg : '',
             l.minutes ? '' : l.reps,
             status,
-            ...(book.version === 3
+            ...(book.version >= 3
               ? [
                   personal(book, m.id)?.gear ?? extra(m.id)?.gear[lang === 'tr' ? 0 : 1] ?? '',
                   l.minutes ?? '',

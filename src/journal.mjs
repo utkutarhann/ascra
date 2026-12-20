@@ -1,6 +1,7 @@
 import { icon, mark } from './graphics.mjs'
 export function journalHTML(t, home, native = false) {
   const symbols = [
+    'UserRound',
     'Dumbbell',
     'House',
     'History',

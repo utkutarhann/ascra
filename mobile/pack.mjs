@@ -14,6 +14,7 @@ const assets = [
   'journal.js',
   'journal-model.js',
   'training.js',
+  'wellness.js',
   'exercises.js',
   'gym.js',
   'gym-art.js',

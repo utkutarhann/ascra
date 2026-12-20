@@ -205,6 +205,12 @@ export const articles = {
       'When live sign-in is enabled, Supabase Auth and the messaging provider process your phone number or email address to deliver a code. Supabase checks the code. Our server keeps temporary records for sessions and abuse prevention. Supabase retains your account. Phone and email accounts are not merged automatically. Test mode only uses sample details and sends no messages.',
     ],
     [
+      'Profil, ölçümler ve kalori tahmini',
+      'Yaş, boy, kilo, cinsiyet ve çevre ölçüleri isteğe bağlıdır. Bu bilgiler ve hareket düzeyin cihazında kalır. Kalori tahminini Ayarlar → Profilim ve hedeflerim bölümünden açıp kapatabilirsin. Ölçümlerini Gelişim → Ölçüm geçmişi bölümünden silebilirsin. Bu bilgiler şifreli günlük yedeğine girer. Setleri dışa aktardığın CSV dosyasına girmez.',
+      'Profile, measurements and calorie estimates',
+      'Age, height, weight, sex and tape measurements are optional. These details and your activity level stay on this device. Toggle estimates in Settings → Profile and goals. Delete individual measurements in Progress → Measurement history. These details are included in the encrypted journal backup and excluded from set CSV exports.',
+    ],
+    [
       'Web günlüğü',
       'Plan ve hareket hedefleri bu cihazda kurallara göre hesaplanır. Antrenmanlar ve günlük parolan sunucuya iletilmez. Geçici kayıtlar sayfayı yenileyince silinir. Cihaza kaydet seçeneği, planını ve kayıtlarını bu tarayıcıda şifreler. Site verilerini temizlemek veya Ayarlar bölümünden günlüğü silmek bu kopyayı kaldırır. İndirdiğin dosyaları ayrıca silmelisin. CSV dosyaları şifresizdir. Unutulan parola kurtarılamaz.',
       'Web journal',

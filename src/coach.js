@@ -12,7 +12,17 @@ import {
   inUse,
   duplicates,
 } from './gym.js'
-import { today, shift, movements, routines, gymBook } from './journal-model.js'
+import {
+  today,
+  shift,
+  movements,
+  exerciseIds,
+  estimatedMinutes,
+  gymBook,
+  saveProfile,
+  profileFor,
+  currentWeight,
+} from './journal-model.js'
 import { defaultDays, routineFor, setCount, activate, proposal, decide } from './training.js'
 
 // The journal owns persistence. Dialog drafts never write to it until confirmation.
@@ -38,6 +48,8 @@ export function createCoach({
   update,
   getBook,
   getNames,
+  wellness,
+  afterSetup,
   setNames,
   canAdd,
   putInWorkout,
@@ -90,7 +102,7 @@ export function createCoach({
       'setup-tile' + (p ? ' planned' : ''),
     )
   }
-  function begin() {
+  function begin(personal = false, registered = false) {
     const book = getBook(),
       p = book.plan,
       start = today()
@@ -98,32 +110,51 @@ export function createCoach({
     const slots = book.program
       ? Array.from({ length: 7 }, (_, n) => n).filter((i) => routineFor(book.program, shift(start, i)))
       : [...defaultDays[book.sessions.length ? p.days : 3]]
-    draft = { plan: { ...p }, program: { level, start, slots }, adult: false }
-    wizard(0)
+    const profile = profileFor(book)
+    const full = personal || !profile.completed
+    draft = {
+      plan: { ...p },
+      program: { level, start, slots },
+      adult: profile.completed,
+      full,
+      registered,
+      custom: !!book.program,
+      bio: { ...profile, weight: currentWeight(book) },
+      originalSlots: slots.join(),
+    }
+    wizard(full ? -2 : 0)
   }
   function progress(n) {
     return (
-      '<div class="stage-bar" aria-hidden="true">' +
-      [0, 1, 2].map((i) => '<i class="' + (i <= n ? 'lit' : '') + '"></i>').join('') +
+      '<div class="stage-bar ' +
+      (draft.full ? 'five' : '') +
+      '" aria-hidden="true">' +
+      (draft.full ? [-2, -1, 0, 1, 2] : [0, 1, 2])
+        .map((i) => '<i class="' + (i <= n ? 'lit' : '') + '"></i>')
+        .join('') +
       '</div>' +
-      label(t('Adım ', 'Step ') + (n + 1) + ' / 3')
+      label(t('Adım ', 'Step ') + (n + (draft.full ? 3 : 1)) + (draft.full ? ' / 5' : ' / 3'))
     )
   }
   function stage(n, body, act, cta) {
     const title = [
+      t('Profilim', 'My profile'),
+      t('Günlük hedefim', 'Daily goal'),
       t('Sana uygun plan', 'Your training plan'),
       t('Haftanı düzenle', 'Plan your week'),
-      t('İlk haftan', 'Your first week'),
-    ][n]
+      getBook().program ? t('Plan önizlemesi', 'Plan preview') : t('İlk haftan', 'Your first week'),
+    ][n + 2]
     pop(
       title,
       '<div class="wizard">' +
         progress(n) +
         body +
         '<div class="wizard-nav">' +
-        (n ? back('setup-back') : '') +
+        (n > (draft.full ? -2 : 0) ? back('setup-back') : '') +
         pill(act, cta, n === 2 ? 'Check' : 'ArrowRight') +
-        '</div></div>',
+        '</div>' +
+        (n === -2 ? actions('close', t('Daha sonra', 'Maybe later'), 'soft') : '') +
+        '</div>',
     )
     const titleNode = sheet.querySelector('h2')
     titleNode.tabIndex = -1
@@ -133,7 +164,10 @@ export function createCoach({
     draft.step = n
     const p = draft.plan,
       v = draft.program
-    if (n === 0) {
+    if (n === -2) stage(n, wellness.bodyForm(draft.bio), 'setup-next', t('Devam et', 'Continue'))
+    else if (n === -1)
+      stage(n, wellness.targetForm(draft.bio), 'setup-next', t('Antrenmanı seç', 'Choose training'))
+    else if (n === 0) {
       stage(
         0,
         '<div class="wizard-art"><strong>' +
@@ -149,7 +183,15 @@ export function createCoach({
             p.goal,
           ) +
           formGroup(t('Deneyimin', 'Experience'), 'level', Object.entries(levels), v.level) +
-          formGroup(t('Ekipman', 'Equipment'), 'mode', Object.entries(venues), p.mode) +
+          formGroup(
+            t('Nerede çalışacaksın?', 'Where will you train?'),
+            'mode',
+            [
+              ['gym', venues.gym],
+              ['home', t('Evde · Aletsiz', 'At home · No gear')],
+            ],
+            p.mode,
+          ) +
           '</form>' +
           text(
             t(
@@ -164,12 +206,15 @@ export function createCoach({
       stage(
         1,
         '<h3>' +
-          t('Hangi günler uygunsun?', 'Which days work for you?') +
+          t('Haftada kaç gün?', 'How often?') +
           '</h3>' +
+          '<div class="day-presets">' +
+          [3, 4, 5, 6].map((i) => tab('frequency', i + t(' gün', ' days'), 'n', i, v.slots.length)).join('') +
+          '</div>' +
           text(
             t(
-              'Önümüzdeki 7 günden 3 ile 6 gün seç. Bu düzen her hafta tekrarlanır.',
-              'Choose 3 to 6 days in the next 7. This pattern repeats weekly.',
+              'Günlere dokunarak takvimini düzenle. Seçimin her hafta tekrarlanır.',
+              'Tap dates to adjust your schedule. It repeats every week.',
             ),
           ) +
           '<div class="slot-picker">' +
@@ -186,6 +231,15 @@ export function createCoach({
           '</div><div class="slot-summary" role="status"></div>' +
           '<form id="pace">' +
           formGroup(
+            t('Seans başına süre', 'Session length'),
+            'size',
+            [3, 5, 6].map((n) => [
+              n,
+              '~' + estimatedMinutes(n, setCount(v, v.start), p.rest) + t(' dk', ' min'),
+            ]),
+            draft.bio.size,
+          ) +
+          formGroup(
             t('Set arası dinlenme', 'Rest between sets'),
             'rest',
             [0, 30, 60, 90, 120, 180].map((k) => [k, seconds(k)]),
@@ -201,12 +255,14 @@ export function createCoach({
       stage(
         2,
         summaryLine(p, v) +
-          weekList(p, v, v.start) +
+          text(rationale(p, v)) +
+          weekList(p, unchanged() ? getBook().program : v, v.start) +
+          wellness.energy(draft.bio, draft.bio.weight, true) +
           text(
             getBook().sessions.length
               ? t(
-                  'Mevcut antrenmanların korunur. Bekleyen hareket hedefleri sıfırlanır.',
-                  'Existing workouts are preserved. Pending exercise targets will reset.',
+                  'Kayıtların korunur. Program değişirse bekleyen hareket hedefleri sıfırlanır.',
+                  'Existing sessions stay intact. Changing your program resets pending targets.',
                 )
               : t(
                   'Hareketleri görmek için bir antrenman gününe dokun. Süreler tahminidir.',
@@ -224,6 +280,42 @@ export function createCoach({
       sheet.querySelector('[data-act=activate]').disabled = !draft.adult
     }
   }
+  const size = () => draft?.bio.size ?? getBook().profile?.size ?? 5
+  function unchanged() {
+    const b = getBook()
+    return (
+      b.program &&
+      draft.originalSlots === draft.program.slots.join() &&
+      b.program.level === draft.program.level &&
+      ['mode', 'goal', 'rest'].every((k) => b.plan[k] === draft.plan[k]) &&
+      size() === (b.profile?.size ?? 5)
+    )
+  }
+  function rationale(p, v) {
+    const days = v.slots.length
+    const split =
+      days === 3
+        ? t('tüm vücut', 'full-body sessions')
+        : days === 5
+          ? t('tüm vücut ve üst/alt vücut dönüşümü', 'full-body and upper/lower rotation')
+          : t('dönüşümlü üst ve alt vücut', 'alternating upper/lower sessions')
+    return (
+      days +
+      t(' gün seçtiğin için ', ' days → ') +
+      split +
+      '. ' +
+      (v.level === 'new'
+        ? t('Başlangıç için hareket başına 2 set.', 'Two sets per move for beginners.')
+        : t(
+            'Deneyim düzeyine göre hareket başına 3 set.',
+            'Three sets per move for your experience level.',
+          )) +
+      ' ' +
+      t('Seçtiğin süreye göre ', 'Based on your time, ') +
+      size() +
+      t(' hareket.', ' exercises.')
+    )
+  }
   function summaryLine(p, v) {
     return (
       '<div class="plan-line">' +
@@ -236,11 +328,15 @@ export function createCoach({
       setCount(v, v.start) +
       t(' set × ', ' sets × ') +
       p.goal +
-      t(' tekrar · 5 hareket', ' reps · 5 exercises') +
+      t(' tekrar · ', ' reps · ') +
+      size() +
+      t(' hareket', ' exercises') +
       '</small></span></div>'
     )
   }
-  function saveStep() {
+  function saveStep(forward) {
+    if (draft.step === -2) return wellness.readBody(draft.bio)
+    if (draft.step === -1) return wellness.readTarget(draft.bio, draft.plan, forward)
     const base = sheet.querySelector('#base-plan'),
       pace = sheet.querySelector('#pace')
     if (base) {
@@ -253,12 +349,18 @@ export function createCoach({
       if (draft.program.level !== level && !draft.custom)
         draft.program.slots = [...defaultDays[level === 'new' ? 3 : 4]]
       draft.program.level = level
-    } else if (pace) draft.plan.rest = Number(new FormData(pace).get('rest'))
-    else draft.adult = sheet.querySelector('#adult').checked
+    } else if (pace) {
+      const data = new FormData(pace)
+      draft.plan.rest = Number(data.get('rest'))
+      draft.bio.size = Number(data.get('size'))
+    } else draft.adult = sheet.querySelector('#adult').checked
+    return true
   }
   function slotSummary() {
     const slots = draft.program.slots
     const count = slots.length
+    for (const button of sheet.querySelectorAll('[data-act=frequency]'))
+      button.setAttribute('aria-pressed', String(Number(button.dataset.n) === count))
     const consecutive = slots.some((i) => slots.includes((i + 1) % 7))
     const invalid = count < 3 || count > 6
     sheet.querySelector('.slot-summary').textContent = invalid
@@ -277,7 +379,7 @@ export function createCoach({
   }
   function weekList(plan, v, start) {
     const sets = setCount(v, start)
-    const minutes = Math.round((300 + 5 * sets * 40 + 5 * (sets - 1) * plan.rest + 4 * 60) / 60)
+    const minutes = estimatedMinutes(size(), sets, plan.rest)
     return (
       '<div class="week-list">' +
       Array.from({ length: 7 }, (_, i) => {
@@ -289,7 +391,7 @@ export function createCoach({
         const row = '<span>' + trDate(date) + '</span><b>' + title + '</b><small>' + info + '</small>'
         if (!routine || existing)
           return '<div class="schedule-row ' + (existing ? '' : 'rest-day') + '">' + row + '</div>'
-        const ids = routines[plan.mode][routine]
+        const ids = exerciseIds(plan.mode, routine, size(), v.level)
         return (
           '<details><summary class="schedule-row">' +
           row +
@@ -965,9 +1067,18 @@ export function createCoach({
   sheet.addEventListener(
     'input',
     ({ target: el }) => {
+      if (el.id.startsWith('bio-')) warn('')
       if (el.id === 'find-exercise') {
         search = el.value
         results()
+      }
+      if ((el.name === 'rest' || el.name === 'size') && el.form?.id === 'pace') {
+        saveStep(true)
+        const sets = setCount(draft.program, draft.program.start)
+        for (const radio of sheet.querySelectorAll('[name=size]'))
+          radio.nextElementSibling.textContent =
+            '~' + estimatedMinutes(Number(radio.value), sets, draft.plan.rest) + t(' dk', ' min')
+        sheet.querySelector('.plan-line').outerHTML = summaryLine(draft.plan, draft.program)
       }
       if (el.id === 'adult') sheet.querySelector('[data-act=activate]').disabled = !el.checked
       if (el.name === 'kg') el.setCustomValidity('')
@@ -977,14 +1088,23 @@ export function createCoach({
   async function handle(el) {
     const { act, id, from } = el.dataset
     switch (act) {
+      case 'profile':
       case 'setup':
-        begin()
+        begin(act === 'profile')
         break
       case 'setup-next':
       case 'setup-back':
-        saveStep()
+        if (!saveStep(act === 'setup-next')) break
         wizard(draft.step + (act === 'setup-next' ? 1 : -1))
         break
+      case 'frequency': {
+        draft.program.slots = [...defaultDays[Number(el.dataset.n)]]
+        draft.custom = true
+        for (const d of sheet.querySelectorAll('[data-act=slot]'))
+          d.setAttribute('aria-pressed', String(draft.program.slots.includes(Number(d.dataset.n))))
+        slotSummary()
+        break
+      }
       case 'slot': {
         const n = Number(el.dataset.n),
           slots = draft.program.slots
@@ -1005,14 +1125,20 @@ export function createCoach({
           draft.program.slots.length > 6
         )
           break
-        const { plan, program } = draft
+        const { plan, program, bio, registered } = draft
+        const keep = unchanged()
         resetDay()
-        await update(
-          (_, b) => activate(b, plan, program),
+        const applied = await update(
+          (_, b) => {
+            if (!keep) activate(b, plan, program)
+            saveProfile(b, bio, today())
+          },
           'home',
           true,
           t('Haftalık planın hazır.', 'Weekly plan applied.'),
         )
+        if (applied) clear()
+        if (applied && registered) afterSetup()
         break
       }
       case 'schedule':
@@ -1112,6 +1238,7 @@ export function createCoach({
   }
   return {
     tile,
+    begin,
     handle,
     confirmReview,
     clear,

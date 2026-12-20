@@ -232,6 +232,11 @@ verify.addEventListener('submit', (event) => {
   if (until <= Date.now()) return countdown()
   run(async () => {
     await api('verify', { code: code.value })
+    if (original?.intent === 'register') {
+      updates?.postMessage('login')
+      location.replace($('#profile .send').href + '#setup')
+      return
+    }
     intent = 'login'
     if (location.hash) history.replaceState(null, '', location.pathname)
     await refresh()

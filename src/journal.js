@@ -1,3 +1,4 @@
+import { wellnessUI } from './wellness.js'
 import { tracking, escapeText } from './gym.js'
 import { createCoach } from './coach.js'
 import { setCount, routineFor, forgetSource, approved } from './training.js'
@@ -16,7 +17,7 @@ import {
   maxMoves,
   catalogSize,
   timedMinutes,
-  routines,
+  plannedIds,
   exportCSV,
 } from './journal-model.js'
 import { commit, keyFor, loadVault, openBook, seal, maxBytes } from './vault.js'
@@ -144,11 +145,43 @@ function putInWorkout(s, b, id, replace) {
   }
   insertMovement(b, s, id, replace)
 }
-let coach, coachEvents
+let coach, coachEvents, wellness
+let pendingSetup = location.hash === '#setup'
+function initialScreen() {
+  draw('home')
+  if (!pendingSetup) return
+  pendingSetup = false
+  historyReplace()
+  if (!book.profile?.completed) coach.begin(true, true)
+}
+function historyReplace() {
+  window.history.replaceState(null, '', location.pathname)
+}
 function startCoach() {
   coachEvents?.abort()
   coachEvents = new AbortController()
+  wellness = wellnessUI({
+    t,
+    fmt,
+    num,
+    icon,
+    actions,
+    text,
+    pill,
+    head,
+    card,
+    formGroup,
+    pop,
+    warn,
+    getBook: () => book,
+    update,
+    name,
+  })
   coach = createCoach({
+    wellness,
+    afterSetup: () => {
+      if (!vault && persistent) protect(true)
+    },
     signal: coachEvents.signal,
     getNames: () => nameLang,
     setNames: (lang) => {
@@ -326,7 +359,7 @@ function home() {
     restDay = !s && !routine,
     plan = s || { ...book.plan, routine: routine || book.plan.routine },
     pending = lastOpen()
-  const moves = s?.moves.map((m) => m.id) || routines[plan.mode][plan.routine]
+  const moves = s?.moves.map((m) => m.id) || plannedIds(book, plan.mode, plan.routine, day)
   const future = day > dateToday
   return (
     heading(
@@ -344,6 +377,7 @@ function home() {
       ${s ? '' : small('plan', 'Settings2', t('Planı düzenle', 'Edit plan'))}</div>
     </section>` +
     coach.tile(book) +
+    (book.profile?.estimate ? wellness.energyCard() : '') +
     (pending && pending.day !== day
       ? option(
           'open',
@@ -451,6 +485,9 @@ function progress() {
     heading(sections.insights[1], t('Kendi kayıtların', 'Your own data')) +
     '<div class="journal-grid"><div class="col">' +
     chart +
+    wellness.weekly() +
+    wellness.energyCard() +
+    wellness.measuresCard() +
     card(
       head(t('Toplam', 'All time')) +
         numbers([
@@ -472,6 +509,18 @@ function settings() {
     '<div class="journal-grid"><div class="col">' +
     card(
       head(t('Tercihler', 'Preferences')) +
+        option(
+          'profile',
+          'UserRound',
+          t('Profilim ve hedeflerim', 'Profile and goals'),
+          t('Vücut bilgileri, kalori ve antrenman planı', 'Body details, calories and workout plan'),
+        ) +
+        option(
+          'measure',
+          'Activity',
+          t('Ölçüm ekle', 'Log measurements'),
+          t('Kilo, bel, göğüs ve kalça', 'Weight, waist, chest and hips'),
+        ) +
         (native && document.body.hasAttribute('data-account')
           ? option(
               'iphone-account',
@@ -562,11 +611,11 @@ function settings() {
               ),
             ) + option('backup', 'Download', t('Şifreli yedek indir', 'Download encrypted backup'), '.ascra')
           : option('protect', 'ShieldCheck', copy.device, copy.temporary) +
-            (book.sessions.length || book.equipment?.length
+            (book.sessions.length || book.profile || book.equipment?.length
               ? ''
               : option('restore', 'Upload', t('Yedekten yükle', 'Restore backup')))) +
         (allowExport ? option('csv', 'FileSpreadsheet', t('Setleri dışa aktar', 'Export sets'), 'CSV') : '') +
-        (vault || book.program || book.equipment?.length || book.sessions.length
+        (vault || book.profile || book.program || book.equipment?.length || book.sessions.length
           ? option('clear', 'Trash2', t('Günlüğü sil', 'Delete journal'))
           : ''),
     ) +
@@ -724,6 +773,7 @@ function summary() {
           : pill('protect', copy.device, 'ShieldCheck')) +
         actions('reopen', t('Düzenlemeye devam et', 'Reopen workout'), 'soft'),
     ) +
+    wellness.records(s) +
     coach.recommendations(s) +
     temporary() +
     '</div><div class="col side-col">' +
@@ -824,25 +874,29 @@ function tick() {
 function password(id, txt, fresh = false) {
   return `<label class="field" for="${id}">${txt}</label><div class="pw"><input type="password" autocomplete="${fresh ? 'new-password' : 'current-password'}" id="${id}" required minlength="${fresh ? 12 : 1}" maxlength="256">${small('reveal', 'Eye', t('Parolayı göster', 'Show passphrase'), 'data-id="' + id + '"')}</div>`
 }
-function protect() {
+function protect(first = false) {
   if (!persistent) {
     warn(copy.noStorage)
     return
   }
   pop(
-    t('Günlüğünü koru', 'Protect your journal'),
+    first
+      ? t('Planını bu cihazda sakla', 'Keep your plan on this device')
+      : t('Günlüğünü koru', 'Protect your journal'),
     text(
       t(
-        'Antrenmanların bu tarayıcıda şifrelenir. Parolan ve kayıtların sunucuya gönderilmez.',
-        'Your workouts are encrypted in this browser. Your passphrase and entries stay off the server.',
+        'Profilin ve antrenmanların bu cihazda şifrelenir. Parolan ve kayıtların sunucuya gönderilmez. Parola seçmezsen sayfa yenilendiğinde kayıtların silinir.',
+        'Your profile and workouts are encrypted locally. Your passphrase and entries stay on this device. Without a passphrase your changes disappear on reload.',
       ),
     ) +
       `<form id="protect-form">${password('secret', t('Parola · En az 12 karakter', 'Passphrase · At least 12 characters'), true)}${password('confirm', t('Parolayı tekrarla', 'Repeat passphrase'), true)}
     <div class="caution">${icon('KeyRound')}${t('Unutulan parola kurtarılamaz. Site verilerini temizlemek günlüğü siler. Ayarlardan şifreli yedek alabilirsin.', 'A lost passphrase cannot be recovered. Clearing site data deletes this journal. Save an encrypted backup in Settings.')}</div>
     <button class="primary">${copy.device}${icon('ShieldCheck')}</button></form>` +
-      (book.sessions.length || book.equipment?.length
-        ? ''
-        : actions('restore', t('Yedekten yükle', 'Restore backup'), 'soft')),
+      (first
+        ? actions('close', t('Yalnızca bu oturumda kullan', 'Use for this session only'), 'soft')
+        : book.sessions.length || book.equipment?.length || book.profile
+          ? ''
+          : actions('restore', t('Yedekten yükle', 'Restore backup'), 'soft')),
   )
 }
 function formGroup(title, id, options, active) {
@@ -1000,12 +1054,15 @@ async function load() {
   if (vault) lock()
   else {
     book = emptyBook()
-    draw('home')
+    initialScreen()
   }
 }
 if (channel)
   channel.onmessage = () => {
-    if (!busy && (vault || !book?.sessions.length)) {
+    if (
+      !busy &&
+      (vault || (!book?.sessions.length && !book?.profile && !book?.program && !book?.equipment?.length))
+    ) {
       if (vault) lock()
       load()
     }
@@ -1039,7 +1096,7 @@ function unlock(unsealed) {
   book = unsealed.book
   lastActive = Date.now()
   day = dateToday = today()
-  draw('home')
+  initialScreen()
 }
 async function execute(fn) {
   if (busy) return
@@ -1117,7 +1174,14 @@ async function submit(form) {
   }
   if (form.id === 'restore-form') {
     const file = $('#backup-file').files[0]
-    if (vault || book.sessions.length || book.equipment?.length || !file || file.size > maxBytes)
+    if (
+      vault ||
+      book.sessions.length ||
+      book.profile ||
+      book.equipment?.length ||
+      !file ||
+      file.size > maxBytes
+    )
       return warn(t('Yedek dosyası uygun değil.', 'Invalid backup file.'))
     let result
     try {
@@ -1150,6 +1214,7 @@ async function submit(form) {
     draw('home')
     toast(t('Günlük silindi.', 'Journal deleted.'))
   }
+  if (form.id === 'measurement-form' && book) return wellness.saveMeasure(form)
   if (form.id === 'gear-form' && book) return coach.saveGear(form)
   if (form.id === 'review-form') return coach.confirmReview(form)
   if (form.id === 'plan-form') {
@@ -1229,6 +1294,7 @@ async function handle(el) {
   if (a === 'clear') return showDelete()
   if (!book) return
   if (await coach.handle(el)) return
+  if (await wellness.handle(el.dataset)) return
   if (native && a === 'quick-help') {
     pop(
       t('Yardım ve gizlilik', 'Help and privacy'),
@@ -1255,7 +1321,8 @@ async function handle(el) {
     return
   }
   if (native && a === 'iphone-account' && document.body.hasAttribute('data-account')) {
-    if (!vault && (book.sessions.length || book.program || book.equipment?.length)) return protect()
+    if (!vault && (book.sessions.length || book.profile || book.program || book.equipment?.length))
+      return protect()
     location.assign(t('/account-tr.html', '/account-en.html'))
     return
   }
@@ -1425,7 +1492,7 @@ async function handle(el) {
   }
   if (a === 'backup' && vault)
     return download(JSON.stringify(vault), 'Ascra-' + today() + '.ascra', 'application/octet-stream')
-  if (a === 'restore' && !vault && !book.sessions.length && !book.equipment?.length) {
+  if (a === 'restore' && !vault && !book.sessions.length && !book.profile && !book.equipment?.length) {
     pop(
       t('Yedekten yükle', 'Restore backup'),
       text(
@@ -1552,7 +1619,10 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('beforeunload', (e) => {
   if (
     !vault &&
-    (book?.program || book?.equipment?.length || book?.sessions.some((s) => completedSets(s).length))
+    (book?.profile ||
+      book?.program ||
+      book?.equipment?.length ||
+      book?.sessions.some((s) => completedSets(s).length))
   ) {
     e.preventDefault()
     e.returnValue = true

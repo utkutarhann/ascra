@@ -12,7 +12,7 @@
     "preview:auth": "AUTH_MODE=demo node server.mjs",
     "dev": "npm run build && npm start",
     "test": "node --test tests/*.test.mjs",
-    "check": "npm run build && npm test && node tests/browser.mjs && node tests/journal-browser.mjs && node tests/coach-browser.mjs && node tests/account-browser.mjs && node tests/gym-browser.mjs",
+    "check": "npm run build && npm test && node tests/browser.mjs && node tests/journal-browser.mjs && node tests/coach-browser.mjs && node tests/account-browser.mjs && node tests/gym-browser.mjs && node tests/profile-browser.mjs",
     "build:ios": "npm run build && node mobile/pack.mjs && cap sync ios"
   },
   "devDependencies": {
