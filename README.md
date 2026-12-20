@@ -1,8 +1,14 @@
 # Ascra · Mobil web, antrenman günlüğü ve ürün demosu
 
-Türkçe ana sayfa `/tr`, kişisel günlük `/tr/journal`, ürün demosu `/tr/demo` adresindedir. İngilizce karşılıkları `/`, `/journal` ve `/demo` yollarında bulunur. Site statik HTML üretir. Etkileşimler tarayıcıda çalışır. Node.js sunucusu sayfaları güvenlik başlıklarıyla sunar ve isteğe bağlı destek iletimini yönetir.
+Türkçe ana sayfa `/tr`, kişisel günlük `/tr/journal`, ürün demosu `/tr/demo` adresindedir. İngilizce karşılıkları `/`, `/journal` ve `/demo` yollarında bulunur. Site statik HTML üretir. Etkileşimler tarayıcıda çalışır. Hesap ekranı `/tr/account` ve `/account` adreslerinde bulunur. Node.js sunucusu sayfaları güvenlik başlıklarıyla sunar, isteğe bağlı kimlik doğrulamayı ve destek iletimini yönetir.
 
 ## 1. Ürünü dene
+
+### 0.4.0 ile gelenler
+
+- **Giriş yap → Kayıt ol** yolunu izle. SMS veya e-posta ile devam et, yaşını onayla ve kodu doğrula. Hesabın varsa doğrudan **Giriş yap** ile devam edebilirsin. Bu yöntem tek kullanımlık kodla parolasız giriş sağlar. Telefon ve e-posta otomatik olarak aynı hesaba bağlanmaz. Kayıt ekranında zaten kayıtlı bir iletişim bilgisini doğrularsan o hesaba giriş yapabilirsin.
+- **Deneme modu** için `npm ci`, `npm run build` ve `npm run preview:auth` çalıştır. `http://localhost:3000/tr/account#register` sayfasında **Test kodu al → Kodu kullan → Doğrula** sırasını izle. Sunucu yalnızca örnek numarayı ve `demo@example.test` adresini kabul eder. Kod yalnızca bu modda ekranda görünür. Gerçek hesap açılmaz ve mesaj gönderilmez. Üretim ortamında deneme modu açılamaz.
+- **Hesapsız devam et** günlüğü açar. Hesap ve antrenman günlüğü birbirinden bağımsızdır. Giriş kodu yerel parolanı kurtarmaz. Hiçbir antrenman başka cihaza aktarılmaz. **Çıkış yap** açık oturumu sonlandırır. Aynı kaynaktaki sekmeler arasında BroadcastChannel desteği varsa açık şifreli günlük de kilitlenir. Ortak cihazlarda geçici kayıtların bulunduğu sekmeleri ayrıca kapat.
 
 ### 0.3.0 ile gelenler
 
@@ -39,11 +45,11 @@ Demo yalnızca sayfa belleğinde çalışır. Yüklü sayfada bağlantı kesilir
 
 ## 2. Kapsam
 
-- 18 Türkçe ve 17 İngilizce sayfa. KVKK taslağı Türkçeye özgü. Her dilde altı kategoride 24 aranabilir soru, plan karşılaştırması, hesap silme yardımı, indirme, ürün, destek, yasal metinler, hata ve bakım sayfaları.
+- 19 Türkçe ve 18 İngilizce sayfa. KVKK taslağı Türkçeye özgü. Her dilde altı kategoride 24 aranabilir soru, plan karşılaştırması, hesap silme yardımı, indirme, ürün, destek, yasal metinler, hata ve bakım sayfaları.
 - Ana görselde kaydırıldıkça antrenman kartı haftalık öneriye geçer. Desteklenmeyen tarayıcılarda düz görünüm korunur. Hareket azaltma tercihine uyulur.
 - Mobil ve masaüstü düzenleri, ekran okuyucu etiketleri, klavyeyle erişilebilir denetimler ve iki demo teması. Projeye özel sporcu görselleri, çizim ve logo. İsim ve renk çalışması [MARKA.md](MARKA.md) içinde.
 - Dil bağlantıları, sayfa açıklamaları, sosyal paylaşım görselleri, uygulama ve SSS yapılandırılmış verileri, site haritası ve robots.txt. Önizlemede dizinleme kapalı.
-- iOS uygulamasına ait Apple ile giriş, Google, e-posta kodları, ücretli abonelik, Apple Health, bildirim, gerçek yapay zekâ analizi ve fotoğraf saklama bu web sürümünde bulunmaz. Web'de üyelik veya ödeme yoktur.
+- Apple veya Google ile giriş, ücretli abonelik, Apple Health, bildirim, gerçek yapay zekâ analizi ve fotoğraf saklama bu web sürümünde bulunmaz. Web hesabı için Supabase bağlantısı isteğe bağlıdır. Ödeme alınmaz.
 
 ## 3. Çalıştırma
 
@@ -67,10 +73,15 @@ Yerel adres `http://localhost:3000/tr`. Port `PORT` üzerinden ayarlanır. `npm 
 | `src/coach.js`, `src/coach.css`, `src/exercises.js` | İlk kullanım, program önizlemesi, hareket rehberi ve çizimler |
 | `src/vault.js`, `src/offline.js` | Şifreli yerel kayıt ve isteğe bağlı çevrimdışı arayüz |
 | `src/demo.*` | Örnek uygulama, hareketler ve durum yönetimi |
+| `src/account.*`, `lib/auth.mjs` | Giriş, kayıt, doğrulama, oturum, deneme ve Supabase Auth bağlantısı |
 | `lib/config.mjs`, `lib/support.mjs` | Güvenlik başlıkları, yapılandırma ve destek doğrulaması |
 | `server.mjs`, `build.mjs` | Sunucu ve statik çıktı üretimi |
 
 ## 4. Güvenlik ve gizlilik
+
+- Kod, tarayıcıdaki doğrulama çerezine bağlıdır. Doğrulama isteği yalnızca altı haneli kodu kabul eder. Başarılı doğrulama, yeni istek, beş başarısız deneme veya beş dakika sonunda önceki doğrulama geçersizleşir. Aynı hedef için en az 60 saniye beklenir. Gerçek gönderim isteği hedef başına saatte 5, bağlantı adresi başına 10 dakikada 12, süreç başına saatte 50 ile sınırlıdır. Bu sayaçlar ücret üst sınırı sağlamaz.
+- Tarayıcıya oturum için rastgele bir tanımlayıcı verilir. Çerezler HttpOnly, SameSite=Strict ve HTTPS üzerinde Secure ile __Host- önekini kullanır. API yanıtları önbelleğe alınmaz. Yazma istekleri aynı kaynaktan, en çok 1 KiB JSON olmalıdır. Hesap sayfası ve API uç noktaları çevrimdışı günlüğe dahil edilmez.
+- Oturumlar tek Node sürecinde tutulur. Yeniden başlatma oturumu kapatır. Deneme 15 dakika sürer. Canlı oturum sağlayıcının geçerlilik süresini veya bir saati aşmaz. Yenileme belirteci saklanmaz. Çıkışta yerel oturum önce kaldırılır, ardından Supabase çıkışı istenir. Supabase tarafında daha önce üretilen erişim belirteçleri kendi süresi dolana kadar geçerli kalabilir. Sunucu bu belirteçleri tarayıcıya iletmez. Çoklu sunucu için ortak oturum ve sayaç deposu gerekir.
 
 - Günlük için HTTPS veya localhost gerekir. Şifreli kayıt Web Crypto ile yapılır. Her günlük için rastgele 16 bayt tuz, PBKDF2-SHA-256 ile 600.000 yineleme ve dışarı aktarılamayan AES-256-GCM anahtarı kullanılır. Her yazımda yeni 12 bayt IV üretilir. IndexedDB kaydı ve yedek yalnızca sürüm, tuz, IV ve şifreli veri içerir. İçeri aktarılan kayıtlar boyut ve veri şeması açısından doğrulanır.
 - Kalıcı günlük yenilemede, 10 dakika hareketsizlikte veya en az 1 dakika arka planda kaldığında kilitlenir. Tarayıcı arka plan zamanlayıcılarını durdurursa kilit, sayfaya dönüşte kontrol edilir. Başka bir sekmedeki kaydın üzerine yazılmasını önlemek için kayıt sürümü IndexedDB işlemi içinde karşılaştırılır.
@@ -86,6 +97,21 @@ Yerel adres `http://localhost:3000/tr`. Port `PORT` üzerinden ayarlanır. `npm 
 
 ## 5. Yapılandırma ve yayın sınırları
 
+### Supabase Auth
+
+Normal başlangıçta `AUTH_MODE=off` geçerlidir. `.env.example` değişken adlarını gösterir. Ortam değerlerini sunucuda ayarla. Node bu dosyayı kendiliğinden yüklemez. Önizleme, test ve gerçek kullanıcılar için ayrı ortamlar kullan.
+
+1. Onaylı Supabase projesinin **Connect** bölümünden `SUPABASE_URL` ve `SUPABASE_PUBLISHABLE_KEY` değerlerini al. Yalnızca `https://<proje>.supabase.co` biçimiyle `sb_publishable_` önekli anahtar kabul edilir. Yönetici anahtarını kullanma. HTTPS kökünü `SITE_ORIGIN` olarak hem derlemede hem başlangıçta ayarla. Hesap ekranı ve API aynı kökte çalışmalı.
+2. Supabase Auth içinde kayıt ve seçilen doğrulama yöntemlerini etkinleştir. Kod uzunluğunu 6 hane, süreyi en fazla 300 saniye ve tekrar gönderme aralığını en az 60 saniye ayarla. Kullanıcıların giriş kanalını değiştirmek ikinci bir hesap açabilir. Yaş beyanı bu web formunda kontrol edilir. Supabase API erişimini ayrıca sınırla.
+3. **E-posta** için e-posta doğrulamasını aç. Magic Link ve Confirm signup şablonlarına altı haneli kod için `{{ .Token }}` ekle. `AUTH_EMAIL_ENABLED=1` değerini ayarla. [Varsayılan Supabase posta sunucusu](https://supabase.com/docs/guides/auth/auth-smtp) yalnızca proje ekibine düşük kotalı gönderim sağlar. Diğer alıcılar için Supabase tarafında özel SMTP gerekir. Uygulamanın destek SMTP ayarları ayrıdır.
+4. **SMS** için [telefonla giriş](https://supabase.com/docs/guides/auth/phone-login) ayarlarında desteklenen bir sağlayıcı gerekir. Ayrı bir test projesinde sabit test numaraları ve gerçek gönderime izin vermeyen sağlayıcı ayarları kullan. Canlıya geçmeden test numaralarını kaldır. Gerçek SMS için önce ücret onayı al. Türkiye dışındaki hedefleri sağlayıcı tarafında da kapat, harcama ve hız sınırlarını belirle ve izleme kur. Sadece onaylı ortamda `AUTH_SMS_ENABLED=1` ayarla. Canlı web formu Türkiye cep numaralarını +90 biçimine dönüştürür.
+5. `AUTH_MODE=supabase` ile en az bir kanal açık olmalı. `npm run build` ve `npm start` sonrası durum `/api/auth/status` üzerinden kontrol edilebilir. Deneme moduna otomatik geçiş yapılmaz. Kayıt ve giriş `/auth/v1/otp` çağrısında `create_user` ile ayrılır. Giriş eksik hesap oluşturmaz. Doğrulama, Supabase tarafından doğrulanan iletişim bilgisini denetler.
+6. Canlıya geçmeden önce proje düzeyinde kötüye kullanım korumasını tamamla. Bu sürüm CAPTCHA yanıtı iletmez. Supabase CAPTCHA açılacaksa önce formu ve sunucuyu sağlayıcının doğrulama sürecine bağla. Web formundaki sınırlar doğrudan sağlayıcıya yapılan istekleri kapsamaz. Gerçek gönderim, hesap silme destek kanalı ve veri aktarımı koşullarını doğrula. Hesap silme henüz otomatik değildir.
+
+[Supabase Free](https://supabase.com/pricing) planındaki aylık aktif kullanıcı hakkı SMS gönderimi sağlamaz. Bu sürüm için canlı Supabase projesi veya mesaj sağlayıcısı ayarlanmadı.
+
+### Diğer ayarlar
+
 Varsayılan kurulumda satın alma, e-posta gönderimi ve harici model çağrısı yoktur. Ücret doğurabilecek hizmetler, alan adı ve geliştirici hesabı dahil olmak üzere kullanıcı onayı olmadan açılmamalıdır.
 
 | Değişken | Kullanım |
@@ -97,7 +123,7 @@ Varsayılan kurulumda satın alma, e-posta gönderimi ve harici model çağrıs�
 | `SUPPORT_ENABLED=1`, `SUPPORT_EMAIL` | HTTPS kökü ile birlikte derleme ve çalıştırmada kullanılmalı. Yalnızca doğrulanmış destek kutusuyla açılmalı. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD` | Yalnızca sunucuda, şifreli SMTP 465 için. Gizli değerler kaynak koduna veya statik çıktıya yazılmamalı. |
 
-Node.js sunucusu yerine CDN kullanıldığında yalnızca temiz derleme çıktısı yayımlanmalı. URL'leri `dist/routes.json` eşlemesine göre düzenle ve `dist/_headers` içindeki başlıkları sağlayıcıya uygula. Destek API’si bir sunucu gerektirir. Üretime geçmeden fiyatları, abonelik koşullarını, veri sorumlusunu, saklama sürelerini, fotoğraf işleme ve izin akışını, KVKK metnini, isim ve marka uygunluğunu doğrula. Yasal içerik taslaktır.
+Node.js sunucusu yerine CDN kullanıldığında yalnızca temiz derleme çıktısı yayımlanmalı. URL'leri `dist/routes.json` eşlemesine göre düzenle ve `dist/_headers` içindeki başlıkları sağlayıcıya uygula. Destek ve hesap API’leri Node.js sunucusunu gerektirir. Üretime geçmeden fiyatları, abonelik koşullarını, veri sorumlusunu, saklama sürelerini, fotoğraf işleme ve izin akışını, KVKK metnini, isim ve marka uygunluğunu doğrula. Yasal içerik taslaktır.
 
 ## 6. Doğrulama
 
@@ -106,10 +132,11 @@ npm run check
 WEBKIT=1 node tests/browser.mjs
 WEBKIT=1 node tests/journal-browser.mjs
 WEBKIT=1 node tests/coach-browser.mjs
+WEBKIT=1 node tests/account-browser.mjs
 ```
 
-Playwright için sistem Chromium’u veya Playwright Chromium ve son üç komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
+Playwright için sistem Chromium’u veya Playwright Chromium ve son dört komut için WebKit gerekir. `CHROMIUM_PATH` ve `WEBKIT_PATH` ile kurulmuş tarayıcı yolu seçilebilir.
 
-Bu sürümde 16 otomatik birim ve bütünleşme testi geçti. Chromium ve WebKit üzerinde 35 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Günlükte parola, kilit, yedekten geri yükleme, CSV, cihazdan silme, iki sekme arasında değişiklik, ekipmansız kayıt ve çevrimdışı yeniden açma senaryoları da test edildi. Program hazırlama, arama, iki dilli hareket rehberi, hedef düzenleme ve onaylama, eski yedekten geçiş ve yeni hedeflerin aktarımı da denetlendi. Seçili görünümlerde axe erişilebilirlik denetimi çalıştırıldı.
+Sunucu ve birim testleri, OTP güvenlik kontrollerini ve taklit edilmiş Supabase HTTP yanıtlarını kapsar. Chromium ve WebKit üzerinde 37 sayfa, 320, 390, 768, 1024 ve 1440 piksel genişlikte kontrol edildi. Her iki dilde menü, SSS, destek taslağı, spor salonu ve ekipmansız antrenman, açık sayfada bağlantı kesintisi, öneri kabulü ve reddi, örnek fotoğraf karşılaştırması, tema ve sıfırlama akışları denendi. Günlükte parola, kilit, yedekten geri yükleme, CSV, cihazdan silme, iki sekme arasında değişiklik, ekipmansız kayıt ve çevrimdışı yeniden açma senaryoları da test edildi. Program hazırlama, arama, iki dilli hareket rehberi, hedef düzenleme ve onaylama, eski yedekten geçiş ve yeni hedeflerin aktarımı da denetlendi. Seçili görünümlerde axe erişilebilirlik denetimi çalıştırıldı.
 
-Bunlar gerçek iPhone testi, WCAG sertifikası, bağımsız güvenlik denetimi veya üretim performans ölçümü değildir. Canlı SMTP teslimatı ve gerçek App Store yönlendirmesi henüz sınanmadı.
+Bunlar gerçek iPhone testi, WCAG sertifikası, bağımsız güvenlik denetimi veya üretim performans ölçümü değildir. Supabase üzerinde gerçek hesap açma, canlı SMS veya e-posta teslimatı ve gerçek App Store yönlendirmesi henüz sınanmadı.

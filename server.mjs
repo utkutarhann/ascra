@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs'
 import { extname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { headers, settings } from './lib/config.mjs'
+import { authHandler, authConfig } from './lib/auth.mjs'
 import { sender, supportHandler } from './lib/support.mjs'
 
 const mime = {
@@ -19,16 +20,21 @@ const mime = {
   '.txt': 'text/plain; charset=utf-8',
   '': 'application/json',
 }
-export function app(cfg, send) {
+export function app(cfg, send, authOptions = authConfig({}), dependencies) {
+  const auth = authHandler(cfg, authOptions, dependencies)
   const routes = JSON.parse(readFileSync('dist/routes.json', 'utf8'))
   const support = supportHandler(cfg, send)
-  return createServer(
+  const server = createServer(
     { requestTimeout: 15000, headersTimeout: 10000, maxHeaderSize: 16384 },
     async (req, res) => {
       for (const [k, v] of Object.entries(headers)) res.setHeader(k, v)
       res.setHeader('Cache-Control', 'no-store')
       try {
         const path = req.url.split('?')[0].replace(/\/$/, '') || '/'
+        if (path.startsWith('/api/auth/')) {
+          await auth(req, res, path.slice('/api/auth/'.length))
+          return
+        }
         if (path === '/api/support') {
           const code = await support(req)
           res.writeHead(code, { 'Content-Type': 'application/json', Allow: 'POST' })
@@ -62,9 +68,15 @@ export function app(cfg, send) {
       }
     },
   )
+  if (authOptions.mode !== 'off') {
+    const timer = setInterval(auth.clean, 60000)
+    timer.unref()
+    server.once('close', () => clearInterval(timer))
+  }
+  return server
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const cfg = settings(),
     port = Number(process.env.PORT || 3000)
-  app(cfg, await sender(cfg)).listen(port, '0.0.0.0', () => console.log('Ascra · ' + port))
+  app(cfg, await sender(cfg), authConfig()).listen(port, '0.0.0.0', () => console.log('Ascra · ' + port))
 }

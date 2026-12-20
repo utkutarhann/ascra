@@ -6,9 +6,17 @@ import assert from 'node:assert/strict'
 import { app } from '../server.mjs'
 import { settings } from '../lib/config.mjs'
 
-const server = app(settings({})).listen(0, '127.0.0.1')
+import { authConfig } from '../lib/auth.mjs'
+
+const accountRun = process.argv[1].endsWith('/account-browser.mjs')
+const site = settings({})
+const server = app(site, undefined, authConfig(accountRun ? { AUTH_MODE: 'demo' } : {})).listen(
+  0,
+  '127.0.0.1',
+)
 await once(server, 'listening')
 const origin = 'http://127.0.0.1:' + server.address().port
+site.origin = origin
 const browser = process.env.WEBKIT
   ? await webkit.launch({ executablePath: process.env.WEBKIT_PATH })
   : await chromium.launch({
@@ -25,7 +33,11 @@ page.on('console', (m) => {
   if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text())
 })
 page.on('request', (req) => {
-  if (!req.url().startsWith(origin + '/') || req.method() !== 'GET') errors.push(req.url())
+  const allowedPost =
+    accountRun &&
+    req.method() === 'POST' &&
+    ['request', 'verify', 'logout'].some((action) => req.url() === origin + '/api/auth/' + action)
+  if (!req.url().startsWith(origin + '/') || (req.method() !== 'GET' && !allowedPost)) errors.push(req.url())
 })
 const go = (p) => page.goto(origin + p)
 const tap = (sel) => page.locator(sel).first().tap()

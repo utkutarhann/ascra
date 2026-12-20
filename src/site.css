@@ -1724,3 +1724,17 @@ td:last-child {
     display: none;
   }
 }
+nav a.account-link {
+  color: var(--lime);
+}
+@media (min-width: 941px) and (max-width: 1120px) {
+  .header-inner nav {
+    gap: 14px;
+  }
+  .header-inner nav a {
+    font-size: 13px;
+  }
+  .header-inner .actions {
+    gap: 12px;
+  }
+}

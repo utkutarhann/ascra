@@ -404,6 +404,17 @@ function settings() {
     '<div class="journal-grid"><div class="col">' +
     card(
       head(t('Tercihler', 'Preferences')) +
+        '<a class="opt" target="_blank" rel="noopener" href="' +
+        t('/tr/account', '/account') +
+        '">' +
+        icon('KeyRound') +
+        '<span>' +
+        t('Hesabım', 'My account') +
+        '<small>' +
+        t('Giriş yap veya kayıt ol · Yeni sekme', 'Sign in or register · New tab') +
+        '</small></span>' +
+        icon('ArrowUpRight') +
+        '</a>' +
         option(
           book.program ? 'schedule' : 'setup',
           'CalendarRange',
@@ -1312,6 +1323,12 @@ window.addEventListener('beforeunload', (e) => {
     e.returnValue = true
   }
 })
+if (typeof BroadcastChannel === 'function') {
+  const accountEvents = new BroadcastChannel('ascra-account')
+  accountEvents.onmessage = (e) => {
+    if (e.data === 'logout' && vault) lock()
+  }
+}
 window.addEventListener('pagehide', () => {
   if (vault) lock()
 })

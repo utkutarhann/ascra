@@ -2,8 +2,16 @@ import { pages, articles } from '../content/pages.mjs'
 import { faq } from '../content/faq.mjs'
 import { icon, mark, apple, sample, visual } from './graphics.mjs'
 import { journalHTML } from './journal.mjs'
+import { accountHTML } from './account.mjs'
 import { demoHTML } from './demo.mjs'
 
+pages.account = [
+  '/account',
+  'Hesabım',
+  'Ascra hesabına tek kullanımlık kodla giriş yap veya yeni bir hesap oluştur.',
+  'My account',
+  'Sign in or create an Ascra account with a one-time code.',
+]
 pages.demo = [
   '/demo',
   'Uygulamayı dene',
@@ -44,7 +52,8 @@ export function render(id, lang, cfg) {
     `<a href="${link('home')}#features">${t('Özellikler', 'Features')}</a>` +
     a('pricing', small.pricing) +
     a('faq', small.faq) +
-    a('privacy', small.privacy)
+    a('privacy', small.privacy) +
+    a('account', t('Giriş yap', 'Sign in'), 'account-link')
   const download = cfg.store ? cfg.store + '&amp;ct=' + id + '-' + lang : link('download')
   const storeBtn = `<a class="store" href="${download}">${apple}<span>${cfg.store ? t('Şimdi indir', 'Download on the') : t('Çok yakında', 'Coming soon to the')}<b>${t(cfg.store ? 'App Store' : 'App Store’da', 'App Store')}</b></span></a>`
   const demoBtn = a('demo', icon('Play', 'play') + t('Uygulamayı dene', 'Try the app'), 'demo-link')
@@ -63,7 +72,7 @@ export function render(id, lang, cfg) {
       <button class="menu mob" type="button" aria-label="${t('Menü', 'Menu')}" aria-expanded="false" aria-controls="main-nav">${icon('Menu')}${icon('X')}</button>
     </div></div></header>`
   const footer = `<footer><div class="wrap"><div class="footer-links"><div>${logo}<p>${t('Gelişimini takip et.', 'Track your progress.')}</p></div>
-    <div><strong>${t('Ürün', 'Product')}</strong>${a('how')}${a('pricing')}${a('privacy')}${a('journal')}${a('demo')}${a('download', 'App Store')}</div>
+    <div><strong>${t('Ürün', 'Product')}</strong>${a('how')}${a('pricing')}${a('privacy')}${a('journal')}${a('account')}${a('demo')}${a('download', 'App Store')}</div>
     <div><strong>Ascra</strong>${a('about')}${a('support')}${a('faq', small.faq)}${a('delete')}</div>
     <div><strong>${t('Yasal', 'Legal')}</strong>${a('policy')}${a('terms')}${a('subscription')}${a('cookies')}${tr ? a('kvkk') : ''}</div></div>
     <div class="credits">© Ascra ${new Date().getFullYear()}<span>${t('18 yaş ve üzeri için', 'For ages 18 and up')}</span></div></div></footer>`
@@ -193,6 +202,7 @@ export function render(id, lang, cfg) {
   }
   function body() {
     if (id === 'home') return home()
+    if (id === 'account') return accountHTML(t, link, alt)
     if (id === 'journal') return journalHTML(t, link('home'))
     if (id === 'demo') return demoHTML(t, alt, link('home'))
     if (id === 'download')
@@ -264,7 +274,8 @@ export function render(id, lang, cfg) {
         : null
   const demo = id === 'demo',
     journal = id === 'journal',
-    isApp = demo || journal
+    account = id === 'account',
+    isApp = demo || journal || account
   return `<!doctype html><html lang="${lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#090a0b">
     <title>${metaTitle}</title><meta name="description" content="${intro(id)}">
     <meta property="og:title" content="${metaTitle}"><meta property="og:description" content="${intro(id)}"><meta property="og:type" content="website"><meta property="og:image" content="${cfg.origin}/share-${lang}.jpg">
@@ -273,9 +284,9 @@ export function render(id, lang, cfg) {
     ${!cfg.index || isApp || ['maintenance', 'missing'].includes(id) ? '<meta name="robots" content="noindex,nofollow">' : ''}
     ${cfg.store ? `<meta name="apple-itunes-app" content="app-id=${cfg.appleId}">` : ''}
     <link rel="icon" href="/icon.svg"><link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/site.css">${demo ? '<link rel="stylesheet" href="/demo.css">' : ''}
+    <link rel="stylesheet" href="/site.css">${account ? '<link rel="stylesheet" href="/account.css">' : ''}${demo ? '<link rel="stylesheet" href="/demo.css">' : ''}
     ${journal ? `<link rel="manifest" href="/journal-${lang}.webmanifest"><link rel="apple-touch-icon" href="/journal-192.png"><link rel="stylesheet" href="/journal.css"><link rel="stylesheet" href="/coach.css"><meta name="apple-mobile-web-app-capable" content="yes">` : ''}
     ${ld ? '<script type="application/ld+json">' + JSON.stringify({ '@context': 'https://schema.org', ...ld }).replaceAll('<', '\\u003c') + '</script>' : ''}
-    ${journal ? '<script type="module" src="/journal.js"></script>' : `<script src="/${demo ? 'demo' : 'site'}.js" defer></script>`}</head>
+    ${account ? '<script type="module" src="/account.js"></script>' : journal ? '<script type="module" src="/journal.js"></script>' : `<script src="/${demo ? 'demo' : 'site'}.js" defer></script>`}</head>
     <body class="${id}"${cfg.store && id === 'download' ? ' data-store="' + escapeHTML(cfg.store) + '&amp;ct=download-' + lang + '"' : ''}>${isApp ? '' : header}<main id="main">${body()}</main>${isApp ? '' : footer}</body></html>`
 }

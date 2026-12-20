@@ -59,9 +59,9 @@ export const pages = {
   delete: [
     '/help/delete-account',
     'Hesabını silme',
-    'Hesap silme işlemini iPhone uygulamasından başlatabilirsin. Önce saklamak istediğin kayıtların bir kopyasını al.',
+    'Önce saklamak istediğin kayıtları yedekle. Hesap, tarayıcıdaki günlük ve indirilen yedekler ayrı tutulur.',
     'Delete your account',
-    'Start account deletion in the iPhone app. Save a copy of any records you need first.',
+    'Save any records you need first. Your account, browser journal and downloaded backups are kept separately.',
   ],
   policy: [
     '/legal/privacy',
@@ -155,21 +155,33 @@ export const articles = {
   ],
   delete: [
     [
-      '1. Ayarları aç',
+      'Web hesabı ve deneme modu',
+      'Deneme modunda gerçek hesap oluşmaz. Çıkış yap ile oturumu kapatabilirsin. Gerçek web hesabını silmek için doğrulanmış destek kanalı üzerinden talep iletmen gerekir. Destek formu taslak modundaysa talep gönderilmez. Çıkış yapmak gerçek hesabını silmez.',
+      'Web accounts and test mode',
+      'Test mode creates no real account. Sign out to end the session. To delete a live web account, request deletion through a verified support channel. A form in draft mode cannot send a request. Signing out leaves a live account in place.',
+    ],
+    [
+      'Bu cihazdaki günlük',
+      'Günlüğüm → Ayarlar → Günlüğü sil adımlarını izle. İndirdiğin yedekleri ve dışa aktardığın dosyaları ayrıca sil.',
+      'Journal on this device',
+      'Open My journal → Settings → Delete journal. Remove any backups and exports you downloaded separately.',
+    ],
+    [
+      'iPhone uygulaması için planlanan adımlar',
       'Ascra’da Ayarlar → Hesap bölümüne git.',
-      '1. Open settings',
+      'Planned steps for the iPhone app',
       'In Ascra, open Settings → Account.',
     ],
     [
-      '2. Silme isteğini onayla',
+      'Silme isteğini onayla',
       'Hesabımı sil seçeneğine dokun. Bilgilendirmeyi oku ve işlemi onayla. Hesabın, antrenman kayıtların, ölçümlerin ve fotoğrafların talebin kapsamındadır.',
-      '2. Confirm deletion',
+      'Confirm deletion',
       'Tap Delete account. Read the notice and confirm. This request covers your account, workouts, measurements and photos.',
     ],
     [
-      '3. Aboneliğini ayrıca iptal et',
+      'Aboneliğini ayrıca iptal et',
       'Hesabını silmek Apple’ın faturalandırmasını durdurmaz. iPhone’da Ayarlar → adın → Abonelikler → Ascra bölümünden iptal et.',
-      '3. Cancel your subscription separately',
+      'Cancel your subscription separately',
       'Deleting an account does not stop Apple billing. Cancel in iPhone Settings → your name → Subscriptions → Ascra.',
     ],
     [
@@ -185,6 +197,12 @@ export const articles = {
       'Siteyi açmak için hesap gerekmez. Sunucu, sayfa isteğini yanıtlamak için bağlantı bilgilerini işler. Site kodu istek günlüğü tutmaz. Barındırma sağlayıcısının teknik kayıtları ayrıca değerlendirilecektir.',
       'Website',
       'No website account is required. Connection information is used to serve the page. Site code does not log requests. Hosting provider logs require separate review.',
+    ],
+    [
+      'İsteğe bağlı web hesabı',
+      'Gerçek giriş etkinse doğrulama için telefon numaranı veya e-posta adresini Supabase Auth ve ilgili mesaj sağlayıcısı işler. Girdiğin kodu Supabase doğrular. Oturum ve kötüye kullanım sınırları için sunucuda geçici kayıtlar tutulur. Hesap kaydı Supabase üzerinde kalır. Telefon ve e-posta hesapları otomatik birleştirilmez. Deneme modu yalnızca örnek verileri kullanır ve mesaj göndermez.',
+      'Optional web account',
+      'When live sign-in is enabled, Supabase Auth and the messaging provider process your phone number or email address to deliver a code. Supabase checks the code. Our server keeps temporary records for sessions and abuse prevention. Supabase retains your account. Phone and email accounts are not merged automatically. Test mode only uses sample details and sends no messages.',
     ],
     [
       'Web günlüğü',
@@ -265,6 +283,12 @@ export const articles = {
       'Save on device stores an encrypted journal in IndexedDB. Enabling offline access caches the journal interface, fonts and images for the selected language. You can manage each option separately in journal settings.',
     ],
     [
+      'Doğrulama ve oturum',
+      'Kod istediğinde tarayıcıya en fazla 5 dakikalık bir doğrulama çerezi yerleştirilir. Başarılı girişte ayrı bir oturum çerezi kullanılır. Bu çerez deneme modunda 15 dakika, gerçek girişte en fazla bir saat geçerlidir. Çıkış yaparak oturumu sonlandırabilirsin.',
+      'Verification and sign-in',
+      'Requesting a code sets a verification cookie for up to 5 minutes. Successful sign-in sets a separate session cookie lasting 15 minutes in test mode or up to one hour for a live account. Sign out to end your session.',
+    ],
+    [
       'Dil seçimi',
       'Dil sayfanın adresine bağlıdır. Site, dil tercihini saklamak için çerez veya yerel depolama kullanmaz. Önizleme platformunun oturum çerezleri kendi politikasına tabidir.',
       'Language',
@@ -278,7 +302,7 @@ export const articles = {
     ],
     [
       'İşleme amaçları ve kapsam',
-      'Site bağlantı bilgilerini sayfaları sunmak için işler. Uygulamada hesap bilgileri, antrenmanlar ve isteğe bağlı ölçümler ayrı amaçlarla işlenecek. Fotoğraf ve sağlıkla ilgili veriler için ayrıca açık rıza süreci planlanıyor.',
+      'Site bağlantı bilgilerini sayfaları sunmak için işler. Gerçek web hesabı etkinleştirilirse Supabase Auth ve mesaj sağlayıcısı doğrulama için telefon numarasını veya e-posta adresini işler. Uygulamada hesap bilgileri, antrenmanlar ve isteğe bağlı ölçümler ayrı amaçlarla işlenecek. Fotoğraf ve sağlıkla ilgili veriler için ayrıca açık rıza süreci planlanıyor.',
     ],
     [
       'Yöntem, hukuki sebep ve aktarım',

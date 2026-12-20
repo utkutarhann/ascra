@@ -57,7 +57,7 @@ export function journalHTML(t, home) {
     'ArrowDownToLine',
   ]
   return `<div id="shell">
-   <div class="j-top"><a href="${home}" class="logo">${mark}Ascra</a><div id="j-controls"></div></div>
+   <div class="j-top"><a href="${home}" class="logo">${mark}Ascra</a><div class="journal-tools"><a class="account-access" target="_blank" rel="noopener" href="${t('/tr/account', '/account')}" aria-label="${t('Hesabım · Yeni sekmede aç', 'Account · Opens in a new tab')}">${icon('UserRound')}</a><div id="j-controls"></div></div></div>
    <div class="j-notice" role="alert" hidden></div><div id="workspace" aria-busy="true"><p class="loading">${t('Günlük açılıyor…', 'Opening journal…')}</p>
      <noscript>${t('Günlük için JavaScript gerekli.', 'Enable JavaScript to use the journal.')}</noscript></div>
    <div id="j-tabs" role="navigation" aria-label="${t('Günlük bölümleri', 'Journal sections')}"></div>

@@ -29,20 +29,21 @@ export const faq = {
       [
         [
           'Nasıl hesap oluştururum?',
-          'Uygulamada ilk haftanın planını gördükten sonra Apple, Google veya e-posta seçeneğini kullan. E-posta ile devam edersen adresine gelen tek kullanımlık kodu gir.',
+          'Giriş yap bölümünde Kayıt ol seçeneğine dokun. Açık olan doğrulama yöntemlerinden birini seç, yaşını onayla ve altı haneli kodu gir. Deneme modunda yalnızca örnek bilgiler kullanılır.',
+          'account',
         ],
         [
           'Web sitesinde hesap açmam gerekiyor mu?',
-          'Hayır. Kayıt ve giriş işlemleri yalnızca iPhone uygulamasında yapılır.',
+          'Hayır. Günlüğü hesapsız kullanabilirsin. Giriş kodu, cihazında şifrelediğin günlüğün parolasından ayrıdır.',
         ],
         [
           'Giriş kodum gelmedi, ne yapmalıyım?',
-          'E-posta adresini ve gereksiz posta klasörünü kontrol et. 30 saniye sonra yeni bir kod iste. Sorun devam ederse destek ekibine ulaş. Kodunu kimseyle paylaşma.',
+          'Deneme modunda kod ekranda görünür. Gerçek girişte kayıtlı numaranı veya adresini ve gereksiz posta klasörünü kontrol et. En az 60 saniye sonra yeni bir kod isteyebilirsin. Kodunu paylaşma.',
           'support',
         ],
         [
           'Hesabımı nasıl silerim?',
-          'Uygulamada Ayarlar → Hesap → Hesabımı sil adımlarını izle. Aktif aboneliğin varsa Apple üzerinden ayrıca iptal et.',
+          'Deneme oturumunu Çıkış yap ile kapatabilirsin. Gerçek web hesabı ve cihazındaki günlüğün silinmesi ayrı işlemlerdir.',
           'delete',
         ],
       ],
@@ -169,20 +170,21 @@ export const faq = {
       [
         [
           'How do I create an account?',
-          'After previewing your first week in the app, choose Apple, Google or email. With email, enter the one-time code sent to your address.',
+          'Open Sign in and choose Create account. Select an available method, confirm your age and enter the six-digit code. Test mode uses sample details only.',
+          'account',
         ],
         [
           'Do I need a website account?',
-          'No. Registration and sign-in take place only inside the iPhone app.',
+          'No. Use the journal without an account. Your local journal passphrase is separate from your sign-in code.',
         ],
         [
-          'My email code didn’t arrive. What should I do?',
-          'Check your address and spam folder. After 30 seconds, request a new code. Contact support if you still need help. Never share your code.',
+          'My code didn’t arrive. What should I do?',
+          'Test mode shows the code on screen. For a real account, check your registered number or email address and spam folder. Wait at least 60 seconds to request a new code. Never share it.',
           'support',
         ],
         [
           'How do I delete my account?',
-          'Open Settings → Account → Delete account in the app. Cancel any active subscription separately through Apple.',
+          'Sign out to end a test session. A real web account and your journal on this device need to be deleted separately.',
           'delete',
         ],
       ],

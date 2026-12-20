@@ -37,6 +37,25 @@ document.addEventListener('keydown', (e) => {
     nav.querySelector('a').focus()
   }
 })
+const accountLink = $('.account-link')
+if (accountLink) {
+  const signedOut = accountLink.textContent
+  const showAccount = async () => {
+    try {
+      const result = await fetch('/api/auth/status', {
+        cache: 'no-store',
+        credentials: 'same-origin',
+        redirect: 'error',
+      })
+      if (result.ok)
+        accountLink.textContent = (await result.json()).account ? (tr ? 'Hesabım' : 'My account') : signedOut
+    } catch {}
+  }
+  window.addEventListener('pageshow', showAccount)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) showAccount()
+  })
+}
 const store = document.body.dataset.store
 if (store && /iPhone|iPod/.test(navigator.userAgent)) location.replace(store)
 

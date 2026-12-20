@@ -20,7 +20,15 @@ const journalFiles = [
   'vault.js',
   'journal.css',
 ]
-for (const file of ['site.js', 'site.css', 'demo.js', 'demo.css', ...journalFiles]) {
+for (const file of [
+  'account.js',
+  'account.css',
+  'site.js',
+  'site.css',
+  'demo.js',
+  'demo.css',
+  ...journalFiles,
+]) {
   await copyFile('src/' + file, out + file)
 }
 for (const ext of ['', '-ext'])
@@ -47,7 +55,7 @@ for (const lang of ['tr', 'en']) {
     await mkdir(out + file.split('/').slice(0, -1).join('/'), { recursive: true })
     await writeFile(out + file, render(id, lang, cfg))
     routes[p] = file
-    if (!['missing', 'maintenance', 'demo', 'journal'].includes(id)) site.push(p)
+    if (!['missing', 'maintenance', 'demo', 'journal', 'account'].includes(id)) site.push(p)
   }
   const title =
     lang === 'tr' ? ['Sen geliştikçe', 'planın da gelişir.'] : ['Train smarter.', 'Grow stronger.']
@@ -162,6 +170,8 @@ for (const f of [
   'inter.woff2',
   'inter-ext.woff2',
   'site.js',
+  'account.js',
+  'account.css',
   'site.css',
   'demo.js',
   'demo.css',

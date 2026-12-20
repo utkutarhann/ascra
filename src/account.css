@@ -1,0 +1,430 @@
+.account {
+  color-scheme: dark;
+  background: radial-gradient(ellipse at 25% 15%, #1a211c 0%, transparent 55%), #0b0d0f;
+  min-height: 100dvh;
+}
+.account-wrap {
+  width: min(1080px, 90%);
+  min-height: 100dvh;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+}
+.account-head,
+.account-foot,
+.locale,
+.account-foot a,
+.auth-mark,
+.account-cover span,
+.account button,
+.send,
+.address,
+.auth-note,
+.verify-tools,
+.sample-message,
+.verified,
+.confirm-age,
+#guest-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.account-head,
+.account-foot,
+.verify-tools {
+  justify-content: space-between;
+}
+.account-head {
+  padding: max(22px, env(safe-area-inset-top)) 0 24px;
+}
+.locale,
+.account-foot a,
+#guest-link,
+.subtle,
+#change,
+#resend {
+  font-size: 14px;
+  font-weight: 530;
+  min-height: 44px;
+}
+.locale {
+  border: 1px solid #ffffff26;
+  border-radius: 23px;
+  padding: 0 15px;
+}
+.account-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(450px, 1.05fr);
+  margin: auto 0;
+  border-radius: 32px;
+  overflow: hidden;
+  border: 1px solid #ffffff1c;
+  background: #151719;
+  min-height: 655px;
+}
+.account-cover {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  background:
+    linear-gradient(0deg, #0b0e11 0%, #0b0e115c 35%, transparent 70%),
+    url('/athlete-1060.webp') center 30% / cover;
+}
+.account-cover > div {
+  padding: 46px;
+}
+.account-cover span,
+.auth-mark {
+  text-transform: uppercase;
+  color: var(--lime);
+  letter-spacing: 0.13em;
+  font-size: 12px;
+  font-weight: 650;
+}
+.account-cover strong {
+  display: block;
+  font-size: clamp(44px, 5.2vw, 72px);
+  letter-spacing: -0.066em;
+  line-height: 0.98;
+  font-weight: 680;
+  margin-top: 20px;
+}
+.account-panel {
+  max-width: 490px;
+  width: 100%;
+  padding: 45px 40px 30px;
+  margin: auto;
+}
+.account h1 {
+  font-size: clamp(36px, 4.5vw, 48px);
+  font-weight: 660;
+  letter-spacing: -0.064em;
+  line-height: 1.08;
+  margin: 14px 0 10px;
+  outline: none;
+}
+.account p,
+.auth-note,
+.account-foot,
+.intent,
+.verified small {
+  font-size: 15px;
+  line-height: 1.52;
+  color: #bcc0c7;
+  letter-spacing: -0.015em;
+}
+.account .auth-note {
+  font-size: 13px;
+  margin: 21px 0 4px;
+  align-items: flex-start;
+  border: 1px solid #535f3c;
+  background: #22291f;
+  border-radius: 16px;
+  padding: 14px;
+}
+.auth-note .icon,
+.auth-note strong,
+.account-panel .privacy a,
+.intent button,
+#resend,
+.sample-message button,
+.verified .icon {
+  color: var(--lime);
+}
+.auth-note strong {
+  display: block;
+  font-weight: 570;
+  font-size: 14px;
+  margin-bottom: 1px;
+}
+.account-panel form {
+  margin: 23px 0 0;
+}
+.auth-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+  margin-bottom: 21px;
+  background: #0c0e10;
+  border-radius: 16px;
+  padding: 5px;
+}
+.account button,
+.send,
+#guest-link {
+  justify-content: center;
+  min-height: 44px;
+  letter-spacing: -0.015em;
+}
+.auth-switch button {
+  font-size: 14px;
+  color: #b0b7be;
+  font-weight: 550;
+  border-radius: 12px;
+}
+.auth-switch button[aria-pressed='true'] {
+  background: #303539;
+  color: white;
+}
+.auth-switch button[aria-pressed='true'] .icon {
+  color: var(--lime);
+}
+.account label {
+  font-size: 14px;
+  font-weight: 550;
+  margin-bottom: 8px;
+}
+.account label:not(.confirm-age) {
+  display: block;
+}
+.account .address,
+.account #otp {
+  border: 1px solid #ffffff35;
+  background: #212429;
+  border-radius: 15px;
+  padding: 0 14px;
+}
+.account .address:focus-within,
+.account #otp:focus {
+  outline: 2px solid var(--lime);
+  outline-offset: 1px;
+}
+.address span {
+  font-size: 16px;
+  padding-right: 14px;
+  border-right: 1px solid #ffffff4a;
+}
+.account .address input {
+  border: none;
+  background: transparent;
+  outline: none;
+  padding: 17px 0;
+  font-size: 17px;
+  min-width: 0;
+  letter-spacing: 0.01em;
+  font-weight: 510;
+  color: white;
+}
+.account input::placeholder {
+  color: #a1acb3;
+}
+.confirm-age {
+  cursor: pointer;
+  margin-top: 16px;
+  min-height: 34px;
+}
+.account #age {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--lime);
+}
+.account .privacy,
+#code-help {
+  font-size: 13px;
+  margin: 13px 0;
+}
+.account-panel .privacy a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.account .send {
+  background: var(--lime);
+  color: #101504;
+  font-weight: 630;
+  min-height: 54px;
+  margin-top: 23px;
+  border-radius: 16px;
+  width: 100%;
+  gap: 14px;
+  font-size: 16px;
+}
+.intent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  font-size: 14px;
+}
+.intent button,
+.sample-message button {
+  font-size: 14px;
+  font-weight: 600;
+}
+#guest-link {
+  color: #d8dbdf;
+  padding: 18px 0 5px;
+  margin-top: 7px;
+  border-top: 1px solid #ffffff16;
+}
+.account-foot {
+  padding: 16px 0 max(18px, env(safe-area-inset-bottom));
+}
+.account #otp {
+  text-align: center;
+  letter-spacing: 0.42em;
+  padding: 15px 0 15px 0.42em;
+  font-size: 27px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 615;
+}
+.sample-message,
+.verified {
+  background: #21242a;
+  border-radius: 16px;
+  padding: 8px 16px;
+  gap: 10px;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+.sample-message b {
+  font-size: 18px;
+  letter-spacing: 0.04em;
+}
+.sample-message button {
+  margin-left: auto;
+}
+.verified {
+  margin: 22px 0;
+  padding: 18px 16px;
+  gap: 15px;
+}
+.verified .icon {
+  width: 32px;
+  height: 32px;
+}
+.verified small {
+  display: block;
+  margin-top: 3px;
+  font-size: 14px;
+}
+.verified span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.verified b {
+  font-size: 18px;
+  font-weight: 600;
+}
+.verify-tools,
+.subtle {
+  margin-top: 10px;
+}
+.subtle {
+  width: 100%;
+  color: #dde2e5;
+}
+#auth-error,
+#auth-info:not(:empty) {
+  margin: 14px 0;
+  border-radius: 14px;
+  line-height: 1.48;
+  padding: 12px 15px;
+  font-size: 14px;
+}
+#auth-error {
+  color: #ffd4cb;
+  background: #40221f;
+}
+#auth-info:not(:empty) {
+  background: #282f23;
+  color: var(--lime);
+}
+@media (hover: hover) {
+  .account .send:hover {
+    background: #d4ff87;
+  }
+  .account-foot a:hover,
+  .account .locale:hover,
+  #guest-link:hover,
+  .subtle:hover {
+    color: var(--lime);
+  }
+}
+@media (max-width: 850px) {
+  .account {
+    background: radial-gradient(ellipse at 70% 0%, #20281f 0%, transparent 52%), #101214;
+  }
+  .account-cover {
+    display: none;
+  }
+  .account-wrap {
+    max-width: 470px;
+    width: 89%;
+  }
+  .account-head {
+    padding: max(16px, env(safe-area-inset-top)) 0 25px;
+  }
+  .account .logo {
+    font-size: 25px;
+  }
+  .account-grid {
+    display: block;
+    background: none;
+    border: none;
+    min-height: auto;
+    overflow: visible;
+    border-radius: 0;
+  }
+  .account-panel {
+    padding: 8px 0;
+  }
+  .account h1 {
+    font-size: 38px;
+  }
+  .account-foot {
+    padding-top: 8px;
+  }
+  .account .auth-note {
+    margin-top: 16px;
+    padding: 12px;
+  }
+  .account-panel form {
+    margin-top: 18px;
+  }
+  .auth-switch {
+    margin-bottom: 18px;
+  }
+}
+@media (max-width: 370px) {
+  .account h1 {
+    font-size: 33px;
+  }
+  .sample-message {
+    font-size: 12px;
+    gap: 6px;
+    padding: 7px 10px;
+    flex-wrap: wrap;
+  }
+  .sample-message b {
+    font-size: 16px;
+  }
+  .sample-message button {
+    font-size: 13px;
+  }
+  .account .auth-note {
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .account form:not([hidden]),
+  #profile:not([hidden]) {
+    animation: account-in 0.2s ease both;
+  }
+  @keyframes account-in {
+    from {
+      transform: translateY(6px);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0);
+      opacity: 1;
+    }
+  }
+}
+
+#auth-description {
+  overflow-wrap: anywhere;
+}

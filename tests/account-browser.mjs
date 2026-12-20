@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict'
+import {
+  server,
+  origin,
+  browser,
+  ctx,
+  page,
+  issues,
+  errors,
+  go,
+  tap,
+  visible,
+  fits,
+  axe,
+} from './harness.mjs'
+
+const wait = (selector) => page.locator(selector).waitFor({ state: 'visible' })
+try {
+  for (const prefix of ['/tr', '']) {
+    const path = prefix + '/account'
+    await page.setViewportSize({ width: prefix ? 320 : 390, height: 780 })
+    await go(path)
+    await wait('#identify')
+    await visible('#sample-notice')
+    assert.equal(await page.locator('#identity').isEditable(), false)
+    await fits()
+    await axe('sign in')
+    await tap('#switch-intent')
+    await visible('#age')
+    assert.equal(page.url(), origin + path + '#register')
+    assert.equal(await page.locator('#identify').evaluate((form) => form.checkValidity()), false)
+    await tap('#age')
+    await fits()
+    await axe('register')
+    await tap('#identify .send')
+    await wait('#otp')
+    await fits()
+    await axe('code')
+    assert.equal(await page.locator('#otp').getAttribute('autocomplete'), 'one-time-code')
+    assert.equal(await page.locator('#resend').isDisabled(), true)
+    await page.fill('#otp', '000000')
+    await tap('#verify .send')
+    await wait('#auth-error')
+    await fits()
+    await tap('#fill-code')
+    assert.match(await page.inputValue('#otp'), /^[1-9][0-9]{5}$/)
+    await tap('#verify .send')
+    await wait('#profile')
+    await fits()
+    await axe('account')
+    assert.equal(page.url(), origin + path)
+    assert.match(await page.textContent('#masked'), /••• .*0147/)
+    assert.equal(await page.evaluate(() => localStorage.length + sessionStorage.length), 0)
+    assert.equal(await page.evaluate(() => document.cookie), '')
+    const cookies = await ctx.cookies()
+    assert.equal(cookies.length, 1)
+    assert.equal(cookies[0].httpOnly, true)
+    assert.equal(cookies[0].sameSite, 'Strict')
+    await page.reload()
+    await wait('#profile')
+    await go(prefix || '/')
+    await page.waitForFunction(
+      (text) => document.querySelector('.account-link')?.textContent === text,
+      prefix ? 'Hesabım' : 'My account',
+    )
+    await tap('.menu')
+    await tap('.account-link')
+    await wait('#profile')
+    await tap('#logout')
+    await wait('#identify')
+    assert.equal((await ctx.cookies()).length, 0)
+    await tap('[data-method=email]')
+    assert.equal(await page.inputValue('#identity'), 'demo@example.test')
+    await tap('#identify .send')
+    await wait('#otp')
+    await tap('#fill-code')
+    await tap('#verify .send')
+    await wait('#profile')
+    assert.equal(await page.textContent('#masked'), 'd•••@example.test')
+    const other = await ctx.newPage()
+    await other.goto(origin + path)
+    await other.waitForSelector('#profile')
+    await other.locator('#logout').click()
+    await other.waitForSelector('#identify')
+    await other.close()
+    await wait('#identify')
+    await go(path + '#register')
+    await wait('#age')
+    await tap('.locale')
+    await page.waitForURL(origin + (prefix ? '' : '/tr') + '/account#register')
+    await wait('#age')
+    await tap('.locale')
+    await page.waitForURL(origin + path + '#register')
+    await wait('#age')
+    await tap('#switch-intent')
+    await tap('#guest-link')
+    await page.waitForURL(origin + prefix + '/journal')
+    await visible('#workspace')
+    console.log(
+      (prefix ? 'TR' : 'EN') +
+        ' · kayıt, SMS ve e-posta denemesi, kalıcı olmayan oturum, iki sekmede çıkış ve misafir akışı geçti.',
+    )
+  }
+  await page.setViewportSize({ width: 1280, height: 850 })
+  await go('/tr/account#register')
+  await wait('#age')
+  await fits()
+  await axe('desktop')
+  assert.deepEqual([...issues, ...new Set(errors)], [])
+  console.log('Hesap sayfasının erişilebilirlik, gizlilik ve ağ kontrolleri geçti.')
+} finally {
+  await browser.close()
+  server.close()
+}
