@@ -1,3 +1,5 @@
+import { activeReview } from './training.js'
+import { groups } from './gym.js'
 import {
   calorieEstimate,
   profileFor,
@@ -12,6 +14,9 @@ import {
   statistics,
   shift,
   weekStart,
+  weeklyMuscles,
+  chooseWeek,
+  weekReason,
 } from './journal-model.js'
 import { illustration } from './exercises.js'
 
@@ -162,15 +167,8 @@ export function wellnessUI({
   function targetForm(p) {
     const possible = p.weight && p.height && p.age && ['woman', 'man'].includes(p.gender)
     return (
-      '<h3>' +
-      t('Hedefin ne?', 'What is your goal?') +
-      '</h3><form id="objective" autocomplete="off">' +
-      formGroup(
-        t('Bu dönemde önceliğin', 'Your current priority'),
-        'purpose',
-        Object.entries(purposes),
-        p.purpose,
-      ) +
+      '<form id="objective" autocomplete="off">' +
+      formGroup(t('Önceliğin ne?', 'What’s your priority?'), 'purpose', Object.entries(purposes), p.purpose) +
       select(
         'activity',
         t('Tipik bir günün nasıl geçiyor?', 'How active is a typical day?'),
@@ -188,7 +186,9 @@ export function wellnessUI({
       (possible ? '' : 'disabled') +
       '>' +
       t('Günlük kalori tahminimi göster', 'Show my daily calorie estimate') +
-      '</label>' +
+      '</label><div id="daily-preview" role="status" aria-atomic="true">' +
+      targetPreview(p) +
+      '</div>' +
       text(
         possible
           ? t(
@@ -202,6 +202,32 @@ export function wellnessUI({
       ) +
       '</form>'
     )
+  }
+  function targetPreview(p) {
+    if (!p.estimate || !p.activity) return ''
+    const e = calorieEstimate(p, p.weight)
+    if (e.status !== 'ready') return energy(p, p.weight, true)
+    return (
+      '<strong>' +
+      num(e.low) +
+      '–' +
+      num(e.high) +
+      kcal +
+      '</strong><span>' +
+      t('Tahmini koruma', 'Estimated maintenance') +
+      ' · ' +
+      num(e.maintenance) +
+      kcal +
+      '</span>'
+    )
+  }
+  function refreshEstimate(p) {
+    document.querySelector('#daily-preview').innerHTML = targetPreview({
+      ...p,
+      activity: lookup('activity').value,
+      purpose: document.querySelector('[name=purpose]:checked').value,
+      estimate: lookup('estimate').checked,
+    })
   }
   function readTarget(p, plan, forward) {
     const purpose = document.querySelector('[name=purpose]:checked').value
@@ -423,7 +449,18 @@ export function wellnessUI({
     )
   }
   async function handle({ act, day }) {
-    if (act === 'measure') showMeasurement(day)
+    if (act === 'review-week') showWeekReview()
+    else if (act === 'light-week' || act === 'keep-week') {
+      const accept = act === 'light-week'
+      await update(
+        (_, b) => chooseWeek(b, today(), accept),
+        undefined,
+        false,
+        accept
+          ? t('Hafif hafta başladı.', 'Lighter week started.')
+          : t('Normal planın geçerli.', 'Your usual plan is in place.'),
+      )
+    } else if (act === 'measure') showMeasurement(day)
     else if (act === 'measure-list') list()
     else if (act === 'measure-delete')
       pop(
@@ -471,6 +508,126 @@ export function wellnessUI({
           .join(''),
     )
   }
+  function lightStatus() {
+    const review = activeReview(getBook().program, today())
+    if (!review?.accepted) return ''
+    return actions(
+      'review-week',
+      icon('CalendarRange') +
+        '<span>' +
+        t('Hafif hafta', 'Lighter week') +
+        '<small>' +
+        t('Son gün · ', 'Through ') +
+        dateName(shift(review.start, 6)) +
+        '</small></span>' +
+        icon('ChevronRight'),
+      'opt light-status',
+    )
+  }
+  function reviewText(b) {
+    const reason = weekReason(b, today())
+    if (reason?.kind === 'repeats')
+      return (
+        name(reason.id) +
+        t(
+          ' hareketinde aynı yükteki son iki antrenmanda tüm setler tekrar hedefinin altında kaldı. Bir hafta daha az set deneyebilirsin.',
+          ' was below the rep target for all sets across two comparable sessions. Consider a week with fewer sets.',
+        )
+      )
+    if (reason?.kind === 'time')
+      return (
+        t('Geçen hafta ', 'Last week you completed ') +
+        reason.count +
+        ' / ' +
+        b.plan.days +
+        t(
+          ' antrenman tamamladın. Zamanın kısıtlıysa daha kısa seanslar deneyebilirsin.',
+          ' sessions. If time is tight, consider shorter workouts.',
+        )
+      )
+    return t(
+      'Günlerini koruyarak bir hafta daha az setle çalışabilirsin.',
+      'You can keep your schedule and do fewer sets for one week.',
+    )
+  }
+  function showWeekReview() {
+    const b = getBook()
+    if (!b.program) return
+    const active = activeReview(b.program, today())
+    const count = b.program.level === 'new' ? 2 : 3
+    const from = active?.accepted ? active.start : today()
+    pop(
+      t('Hafif hafta', 'Lighter week'),
+      text(dateName(from) + ' – ' + dateName(shift(from, 6))) +
+        '<div class="wizard-art"><strong>' +
+        count +
+        ' → ' +
+        (count - 1) +
+        t(' set / hareket', ' sets per exercise') +
+        '</strong>' +
+        illustration('goblet') +
+        '</div>' +
+        (active?.accepted ? '' : text(reviewText(b))) +
+        text(
+          t(
+            'Yedi gün boyunca yeni kuvvet hareketleri bir set eksik başlar. Günler ve önceki kayıtlar korunur. Bu sürede yük artışı uygulanmaz. Ardından normal set sayısı geri gelir.',
+            'For seven days, new strength exercises start with one fewer set. Dates and existing sessions stay intact. Load increases pause. Your usual sets return automatically.',
+          ),
+        ) +
+        (active?.accepted
+          ? pill('keep-week', t('Normal plana dön', 'Restore usual plan'), 'RotateCcw')
+          : pill('light-week', t('Hafif haftayı uygula', 'Apply lighter week'), 'Check') +
+            actions('keep-week', t('Planımı koru', 'Keep my plan'), 'soft')),
+    )
+  }
+  function strengthDistribution(b, first, last) {
+    const rows = weeklyMuscles(b, first)
+    const prev = weeklyMuscles(b, last)
+    if (!rows.length && !prev.length) return ''
+    const max = Math.max(1, ...rows.map((r) => r.count), ...prev.map((r) => r.count))
+    const language = t(0, 1)
+    function list(data) {
+      if (!data.length)
+        return text(t('Bu hafta bitirilmiş kuvvet seti yok.', 'No completed strength sets this week.'))
+      return data
+        .map(
+          ({ group, count, moves }) =>
+            '<details class="muscle-line"><summary><span>' +
+            groups[group][language] +
+            '</span><svg viewBox="0 0 100 7" aria-hidden="true"><rect width="100" height="7" rx="3.5" fill="#35393e"/><rect width="' +
+            Math.round((100 * count) / max) +
+            '" height="7" rx="3.5" fill="currentColor"/></svg><b>' +
+            num(count) +
+            t(' set', count === 1 ? ' set' : ' sets') +
+            '</b>' +
+            icon('ChevronRight') +
+            '</summary>' +
+            [...moves]
+              .map(([id, n]) => '<div><span>' + name(id) + '</span><b>' + num(n) + '</b></div>')
+              .join('') +
+            '</details>',
+        )
+        .join('')
+    }
+    return card(
+      head(t('Kas gruplarına göre setler', 'Sets by muscle group')) +
+        text(
+          t(
+            'Bu hafta · Tamamlanmış her set yalnızca bir ana bölgeye yazılır. Süreli kardiyo hariç.',
+            'This week · Each completed set counts towards a single primary group. Timed cardio excluded.',
+          ),
+        ) +
+        list(rows) +
+        (prev.length
+          ? '<details class="prior-week"><summary>' +
+            t('Geçen hafta', 'Last week') +
+            '</summary>' +
+            list(prev) +
+            '</details>'
+          : ''),
+    )
+  }
+
   function weekly() {
     const b = getBook(),
       monday = weekStart(today()),
@@ -478,37 +635,41 @@ export function wellnessUI({
     const done = b.sessions.filter((s) => s.done)
     const prev = statistics(done, last),
       now = statistics(done, monday)
-    if (!prev.count && !now.count) return ''
-    return card(
-      head(t('Haftalık değerlendirme', 'Weekly review')) +
-        '<div class="week-compare"><span></span><b>' +
-        t('Geçen', 'Last') +
-        '</b><b>' +
-        t('Bu hafta', 'This week') +
-        '</b>' +
-        [
-          ['count', t('Antrenman', 'Sessions')],
-          ['sets', t('Set', 'Sets')],
-          ['volume', t('Hacim (kg)', 'Volume (kg)')],
-          ['minutes', t('Kardiyo (dk)', 'Cardio (min)')],
-        ]
-          .map(
-            ([k, label]) => '<span>' + label + '</span><b>' + num(prev[k]) + '</b><b>' + num(now[k]) + '</b>',
-          )
-          .join('') +
-        '</div>' +
-        text(
-          prev.count && prev.count < b.plan.days
-            ? t(
-                'Geçen hafta bugünkü hedefinden daha az antrenman tamamladın. Süre sıkıntısı yaşadıysan daha kısa bir plan deneyebilirsin.',
-                'Last week you logged fewer workouts than your current goal. If time was tight, try shorter sessions.',
-              )
-            : t(
-                'Yalnızca tamamlanan antrenmanlar sayılır. Eksik günleri aynı gün içinde telafi etmen gerekmez.',
-                'Only completed workouts count. No need to make up missed days all at once.',
-              ),
-        ) +
-        actions('setup', t('Planı gözden geçir', 'Review plan') + icon('ArrowRight'), 'link-btn'),
+    if (!prev.count && !now.count) return lightStatus()
+    const review = activeReview(b.program, today())
+    return (
+      card(
+        head(t('Haftalık değerlendirme', 'Weekly review')) +
+          '<div class="week-compare"><span></span><b>' +
+          t('Geçen', 'Last') +
+          '</b><b>' +
+          t('Bu hafta', 'This week') +
+          '</b>' +
+          [
+            ['count', t('Antrenman', 'Sessions')],
+            ['sets', t('Set', 'Sets')],
+            ['volume', t('Hacim (kg)', 'Volume (kg)')],
+            ['minutes', t('Kardiyo (dk)', 'Cardio (min)')],
+          ]
+            .map(
+              ([k, label]) =>
+                '<span>' + label + '</span><b>' + num(prev[k]) + '</b><b>' + num(now[k]) + '</b>',
+            )
+            .join('') +
+          '</div>' +
+          text(t('Yalnızca bitirdiğin antrenmanlar sayılır.', 'Only completed workouts are counted.')) +
+          (review?.accepted
+            ? lightStatus()
+            : b.program
+              ? (review ? text(t('Planını korudun.', 'You kept your current plan.')) : text(reviewText(b))) +
+                actions(
+                  'review-week',
+                  t('Hafif hafta seçeneği', 'Review lighter week') + icon('ChevronRight'),
+                  'soft',
+                )
+              : '') +
+          actions('setup', t('Planı gözden geçir', 'Review plan') + icon('ArrowRight'), 'link-btn'),
+      ) + strengthDistribution(b, monday, last)
     )
   }
   return {
@@ -516,6 +677,7 @@ export function wellnessUI({
     readBody,
     targetForm,
     readTarget,
+    refreshEstimate,
     energy,
     energyCard,
     measuresCard,
@@ -523,6 +685,7 @@ export function wellnessUI({
     saveMeasure,
     handle,
     weekly,
+    lightStatus,
     purposes,
   }
 }

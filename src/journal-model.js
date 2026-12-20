@@ -1,5 +1,15 @@
-import { extras, extra, personal, tracking, groups, tracks, simplified, cleanName } from './gym.js'
-import { lastSession, approved, setCount, routineFor, upgrade } from './training.js'
+import {
+  extras,
+  extra,
+  personal,
+  tracking,
+  groups,
+  baseGroups,
+  tracks,
+  simplified,
+  cleanName,
+} from './gym.js'
+import { lastSession, approved, setCount, routineFor, upgrade, proposal } from './training.js'
 // Civil dates in the device timezone. Date arithmetic uses UTC to avoid DST shifts.
 const pad = (n) => String(n).padStart(2, '0')
 export const today = (now = new Date()) =>
@@ -451,7 +461,19 @@ export function validate(book) {
   if (book.version >= 2) {
     const v = book.program
     if (v !== null) {
-      shape(v, ['start', 'slots', 'level'])
+      const hasReview = book.version === 4 && Object.hasOwn(v, 'review')
+      shape(v, hasReview ? ['start', 'slots', 'level', 'review'] : ['start', 'slots', 'level'])
+      if (hasReview) {
+        shape(v.review, ['start', 'accepted'])
+        const d = v.review.start
+        ensure(
+          typeof d === 'string' &&
+            /^20\d\d-\d\d-\d\d$/.test(d) &&
+            d >= v.start &&
+            shift(d, 0) === d &&
+            typeof v.review.accepted === 'boolean',
+        )
+      }
       ensure(
         typeof v.start === 'string' && /^20\d\d-\d\d-\d\d$/.test(v.start) && shift(v.start, 0) === v.start,
       )
@@ -515,4 +537,53 @@ export function exportCSV(book, lang) {
     return /[",\r\n]/.test(str) ? '"' + str.replaceAll('"', '""') + '"' : str
   }
   return '\ufeff' + rows.map((row) => row.map(cell).join(',')).join('\r\n') + '\r\n'
+}
+
+// Assign each completed strength set once, including custom equipment.
+// Time-based activities are reported separately as cardio minutes.
+export function weeklyMuscles(book, date) {
+  const start = weekStart(date),
+    end = shift(start, 6)
+  const result = new Map()
+  const custom = new Map(book.equipment?.map((x) => [x.id, x]))
+  for (const s of book.sessions) {
+    if (!s.done || s.day < start || s.day > end) continue
+    for (const m of s.moves) {
+      const item = extra(m.id) ?? custom.get(m.id)
+      const group = item?.group ?? baseGroups[m.id]
+      const sets = m.sets.filter((x) => x.checked).length
+      if (!sets || item?.track === 'time' || group === 'cardio' || !group) continue
+      if (!result.has(group)) result.set(group, { group, count: 0, moves: new Map() })
+      const row = result.get(group)
+      row.count += sets
+      row.moves.set(m.id, (row.moves.get(m.id) || 0) + sets)
+    }
+  }
+  return [...result.values()].sort((a, b) => b.count - a.count)
+}
+export function weekReason(b, now) {
+  if (!b.program || b.program.start > now) return null
+  const start = shift(now, -6)
+  const recent = b.sessions
+    .filter((s) => s.done && s.day >= start && s.day <= now && s.day >= b.program.start)
+    .sort((a, b) => b.day.localeCompare(a.day))
+  const seen = new Set()
+  for (const s of recent)
+    for (const m of s.moves) {
+      if (seen.has(m.id) || !Object.hasOwn(movements, m.id)) continue
+      seen.add(m.id)
+      if (['ease', 'easeReps'].includes(proposal(b, s, m.id, now)?.reason))
+        return { kind: 'repeats', id: m.id }
+    }
+  const previous = shift(weekStart(now), -7)
+  if (previous >= b.program.start) {
+    const count = statistics(b.sessions, previous).count
+    if (count > 0 && count < b.plan.days) return { kind: 'time', count }
+  }
+  return null
+}
+export function chooseWeek(b, now, accepted) {
+  ensure(b.program && now >= b.program.start && typeof accepted === 'boolean')
+  mutableProfile(b)
+  b.program.review = { start: now, accepted }
 }

@@ -32,6 +32,10 @@ export function accountHTML(t, link, alt, native = false) {
       <label class="confirm-age" id="age-row" hidden><input type="checkbox" id="age"><span>${t('18 yaşındayım veya daha büyüğüm.', 'I am 18 or older.')}</span></label>
       <p class="privacy">${t('Hesap ve doğrulama verilerin için', 'For account and verification data, read the')} <a href="${link('policy')}">${t('gizlilik metnini incele.', 'privacy notice.')}</a></p>
       ${submit(t('Kod gönder', 'Send code'))}
+      <div id="google-option" hidden>
+        <p id="google-info" class="privacy">${t('Google ile ilk girişinde hesap oluşturulur.', 'Your first Google sign-in creates an account.')}</p>
+        <button type="button" id="google-button" aria-describedby="google-info">${icon('ArrowUpRight')}${t('Google ile devam et', 'Continue with Google')}</button>
+      </div>
       <div class="intent"><span id="intent-prompt"></span> <button type="button" id="switch-intent"></button></div>
     </form>
     <form id="verify" method="post" hidden>

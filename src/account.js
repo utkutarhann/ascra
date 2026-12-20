@@ -127,6 +127,14 @@ function entry() {
       ? t('İlk adımda iletişim bilgini doğrula.', 'Verify your contact details to get started.')
       : t('Tek kullanımlık kodla devam et.', 'Continue with a one-time code.'),
   )
+  const google = !!config.google
+  const hasOtp = config.channels.length > 0
+  $('#google-option').hidden = !google
+  $('#contact-label').hidden = $('.address').hidden = $('#identify .send').hidden = !hasOtp
+  field.disabled = !hasOtp
+  field.required = hasOtp
+  if (!hasOtp)
+    $('#auth-description').textContent = t('Google hesabınla devam et.', 'Use your Google account.')
   $('.auth-switch').hidden = config.channels.length < 2
   for (const button of document.querySelectorAll('[data-method]')) {
     button.hidden = !config.channels.includes(button.dataset.method)
@@ -143,7 +151,7 @@ function entry() {
   field.placeholder = sms ? '5XX XXX XX XX' : t('ornek@adres.com', 'name@example.com')
   field.readOnly = demo
   field.value = demo ? (sms ? '5XX XXX 01 47' : 'demo@example.test') : ''
-  $('#age-row').hidden = !register
+  $('#age-row').hidden = !register && !google
   $('#age').required = register
   $('#age').checked = false
   $('#identify .send span').textContent = demo
@@ -176,12 +184,23 @@ async function refresh() {
     $('#verified-label').textContent =
       config.mode === 'demo'
         ? t('Test hesabı', 'Test account')
-        : config.account.channel === 'sms'
-          ? t('Telefon doğrulandı', 'Phone verified')
-          : t('E-posta doğrulandı', 'Email verified')
-  } else if (config.channels?.length) {
+        : config.account.channel === 'google'
+          ? t('Google ile giriş', 'Signed in with Google')
+          : config.account.channel === 'sms'
+            ? t('Telefon doğrulandı', 'Phone verified')
+            : t('E-posta doğrulandı', 'Email verified')
+  } else if (config.channels?.length || config.google) {
     method = config.channels.includes(method) ? method : config.channels[0]
     entry()
+    if (location.hash === '#google-error') {
+      history.replaceState(null, '', location.pathname)
+      announce(
+        t(
+          'Google girişi tamamlanmadı. İstersen tekrar deneyebilirsin.',
+          'Google sign-in did not finish. You can try again.',
+        ),
+      )
+    }
   } else
     display(
       'off',
@@ -223,8 +242,33 @@ async function send(data) {
   field.value = ''
   code.focus()
 }
+$('#google-button').onclick = () =>
+  run(async () => {
+    if (!config.google) return
+    const adult = $('#age').checked
+    if (!adult) {
+      announce(
+        t(
+          'Google ile devam etmek için önce yaşını onayla.',
+          'Confirm your age before continuing with Google.',
+        ),
+      )
+      $('#age').focus()
+      return
+    }
+    const result = await api('google', { intent, lang: tr ? 'tr' : 'en', adult })
+    const target = new URL(result.authorize)
+    if (
+      target.protocol !== 'https:' ||
+      !/^[a-z0-9-]+\.supabase\.co$/.test(target.hostname) ||
+      target.pathname !== '/auth/v1/authorize'
+    )
+      throw Error()
+    location.assign(target.href)
+  })
 identify.addEventListener('submit', (event) => {
   event.preventDefault()
+  if (!method) return
   run(() => send({ channel: method, value: field.value.trim(), intent, adult: $('#age').checked }))
 })
 verify.addEventListener('submit', (event) => {

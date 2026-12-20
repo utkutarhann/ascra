@@ -153,7 +153,7 @@ try {
   await tap('[name=level][value=regular]')
   await act('setup-next')
   await act('setup-next')
-  assert.equal(await page.isChecked('#adult'), true)
+  assert.equal(await page.isHidden('#adult'), true)
   await act('activate')
   await close()
   await act('settings')

@@ -147,3 +147,42 @@ test('Özel alet ve kardiyo kaydı, CSV hücre koruması, geçmişle rekor karş
   item.archived = true
   assert.throws(() => insertMovement(b, makeWorkout(b, '2027-01-01'), id))
 })
+
+test('Hafif hafta kullanıcı onayıyla yedi gün sürer, kayıtlı setlere ve sonraki haftaya dokunmaz', async () => {
+  const { chooseWeek, weeklyMuscles, weekReason, shift } = await import('../src/journal-model.js')
+  const book = emptyBook()
+  activate(book, book.plan, { start: day, level: 'regular', slots: [0, 2, 4] })
+  for (const n of [0, 2]) {
+    const s = makeWorkout(book, shift(day, n))
+    s.done = true
+    for (const row of s.moves[0].sets) Object.assign(row, { kg: 20, reps: 6, checked: true })
+    book.sessions.push(s)
+  }
+  assert.deepEqual(weekReason(book, shift(day, 2)), { kind: 'repeats', id: 'goblet' })
+  assert.equal(weeklyMuscles(book, shift(day, 2))[0].count, 3)
+  const start = shift(day, 3)
+  chooseWeek(book, start, true)
+  validate(book)
+  assert.equal(makeWorkout(book, shift(start, 6)).moves[0].sets.length, 2)
+  assert.equal(makeWorkout(book, shift(start, 7)).moves[0].sets.length, 3)
+  assert.equal(book.sessions[0].moves[0].sets.length, 3)
+  chooseWeek(book, start, false)
+  assert.equal(makeWorkout(book, start).moves[0].sets.length, 3)
+  book.program.review.start = '2026-02-30'
+  assert.throws(() => validate(book))
+})
+test('Kas grubu toplamında kardiyo, taslak ve işaretlenmeyen setler hariç tutulur', async () => {
+  const { weeklyMuscles } = await import('../src/journal-model.js')
+  const book = emptyBook()
+  const session = makeWorkout(book, day)
+  book.sessions.push(session)
+  insertMovement(book, session, 'treadmill')
+  Object.assign(session.moves.at(-1).sets[0], { minutes: 10, checked: true })
+  Object.assign(session.moves[0].sets[0], { kg: 10, checked: true })
+  assert.equal(weeklyMuscles(book, day).length, 0)
+  session.done = true
+  assert.deepEqual(
+    weeklyMuscles(book, day).map((x) => [x.group, x.count]),
+    [['legs', 1]],
+  )
+})

@@ -342,3 +342,30 @@ export const cleanName = (str, max) =>
   str.trim() === str &&
   str.length <= max &&
   !/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(str)
+
+export const baseGroups = {
+  bench: 'chest',
+  row: 'back',
+  press: 'shoulders',
+  pull: 'back',
+  curl: 'arms',
+  extension: 'arms',
+  goblet: 'legs',
+  hips: 'glutes',
+  legs: 'legs',
+  hinge: 'legs',
+  calves: 'legs',
+  legcurl: 'legs',
+  push: 'chest',
+  wall: 'chest',
+  tap: 'core',
+  dog: 'core',
+  superman: 'back',
+  pike: 'shoulders',
+  squat: 'legs',
+  lunge: 'legs',
+  bridge: 'glutes',
+  sidestep: 'legs',
+  kicks: 'glutes',
+  toe: 'legs',
+}

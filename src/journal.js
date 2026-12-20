@@ -377,6 +377,7 @@ function home() {
       ${s ? '' : small('plan', 'Settings2', t('Planı düzenle', 'Edit plan'))}</div>
     </section>` +
     coach.tile(book) +
+    wellness.lightStatus() +
     (book.profile?.estimate ? wellness.energyCard() : '') +
     (pending && pending.day !== day
       ? option(

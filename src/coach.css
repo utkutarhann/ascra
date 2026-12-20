@@ -979,14 +979,81 @@ details[open] > .schedule-row .icon {
 .wizard-nav + .soft {
   margin-top: 9px;
 }
-.wizard:has(.week-list) .wizard-nav {
-  position: sticky;
-  bottom: 0;
-  z-index: 1;
-  background: #181b1e;
-  padding: 8px 0;
-  border-radius: 14px;
+
+#objective {
+  margin-top: 18px;
 }
-.wizard:has(.week-list) .adult {
-  scroll-margin-bottom: 84px;
+#objective legend {
+  font-size: 20px;
+  letter-spacing: -0.035em;
+}
+#daily-preview:not(:empty) {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  margin-top: 12px;
+  background: #21301d;
+  border-radius: 14px;
+  font-size: 14px;
+  color: #e1eddd;
+}
+#daily-preview strong {
+  color: var(--lime);
+  letter-spacing: -0.035em;
+  font-size: 21px;
+}
+
+.muscle-line {
+  border-top: 1px solid var(--line);
+  margin-top: 6px;
+}
+.muscle-line summary,
+.muscle-line > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.muscle-line summary::-webkit-details-marker {
+  display: none;
+}
+.muscle-line summary span {
+  min-width: 82px;
+  font-weight: 550;
+}
+.muscle-line summary svg:not(.icon) {
+  flex: 1;
+  min-width: 0;
+  color: var(--lime);
+}
+.muscle-line summary b {
+  min-width: 46px;
+  text-align: right;
+}
+.muscle-line .icon {
+  width: 15px;
+}
+.muscle-line[open] .icon {
+  transform: rotate(90deg);
+}
+.muscle-line > div {
+  justify-content: space-between;
+  min-height: 31px;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+  cursor: auto;
+}
+.prior-week > summary {
+  padding: 12px 0;
+  color: var(--lime);
+  cursor: pointer;
+}
+.light-status {
+  border-radius: 14px;
+  background: #1d281c;
+  color: var(--lime);
+  padding: 13px;
 }

@@ -4,6 +4,7 @@ import {
   extra,
   extras,
   groups,
+  baseGroups,
   tracks,
   personal,
   cleanName,
@@ -269,17 +270,21 @@ export function createCoach({
                   'Tap a training day to see the exercises. Session lengths are estimates.',
                 ),
           ) +
-          '<label class="adult"><input id="adult" type="checkbox" ' +
-          (draft.adult ? 'checked' : '') +
-          '>' +
-          t('18 yaşında veya daha büyüğüm.', 'I am 18 or older.') +
-          '</label>',
+          (draft.bio.age !== null || draft.bio.completed
+            ? ''
+            : '<label class="adult"><input id="adult" type="checkbox" ' +
+              (draft.adult ? 'checked' : '') +
+              '>' +
+              t('18 yaşında veya daha büyüğüm.', 'I am 18 or older.') +
+              '</label>'),
         'activate',
         t('Planı uygula', 'Apply plan'),
       )
-      sheet.querySelector('[data-act=activate]').disabled = !draft.adult
+      sheet.querySelector('[data-act=activate]').disabled = !isAdult()
     }
   }
+  const isAdult = () =>
+    draft.bio.completed || draft.bio.age >= 18 || sheet.querySelector('#adult')?.checked === true
   const size = () => draft?.bio.size ?? getBook().profile?.size ?? 5
   function unchanged() {
     const b = getBook()
@@ -301,9 +306,9 @@ export function createCoach({
           : t('dönüşümlü üst ve alt vücut', 'alternating upper/lower sessions')
     return (
       days +
-      t(' gün seçtiğin için ', ' days → ') +
+      t(' günlük programında ', ' days → ') +
       split +
-      '. ' +
+      t(' var. ', '. ') +
       (v.level === 'new'
         ? t('Başlangıç için hareket başına 2 set.', 'Two sets per move for beginners.')
         : t(
@@ -311,9 +316,9 @@ export function createCoach({
             'Three sets per move for your experience level.',
           )) +
       ' ' +
-      t('Seçtiğin süreye göre ', 'Based on your time, ') +
+      t('Her seansta ', 'Each session has ') +
       size() +
-      t(' hareket.', ' exercises.')
+      t(' hareket var.', ' exercises.')
     )
   }
   function summaryLine(p, v) {
@@ -325,7 +330,7 @@ export function createCoach({
       ' · ' +
       venues[p.mode] +
       '</strong><small>' +
-      setCount(v, v.start) +
+      setCount(v, today()) +
       t(' set × ', ' sets × ') +
       p.goal +
       t(' tekrar · ', ' reps · ') +
@@ -353,7 +358,7 @@ export function createCoach({
       const data = new FormData(pace)
       draft.plan.rest = Number(data.get('rest'))
       draft.bio.size = Number(data.get('size'))
-    } else draft.adult = sheet.querySelector('#adult').checked
+    } else if (sheet.querySelector('#adult')) draft.adult = sheet.querySelector('#adult').checked
     return true
   }
   function slotSummary() {
@@ -378,13 +383,13 @@ export function createCoach({
     sheet.querySelector('[data-act=setup-next]').disabled = invalid
   }
   function weekList(plan, v, start) {
-    const sets = setCount(v, start)
-    const minutes = estimatedMinutes(size(), sets, plan.rest)
     return (
       '<div class="week-list">' +
       Array.from({ length: 7 }, (_, i) => {
         const date = shift(start, i),
           routine = routineFor(v, date)
+        const sets = setCount(v, date)
+        const minutes = estimatedMinutes(size(), sets, plan.rest)
         const existing = getBook().sessions.find((s) => s.day === date)
         const title = existing ? splits[existing.routine] : routine ? splits[routine] : restName
         const info = existing ? t('Kayıtlı', 'Logged') : routine ? '~' + minutes + t(' dk', ' min') : ''
@@ -397,7 +402,20 @@ export function createCoach({
           row +
           icon('ChevronRight') +
           '</summary><div class="agenda">' +
-          ids.map((id) => '<div>' + name(id) + '<small>' + tag(id) + '</small></div>').join('') +
+          ids
+            .map(
+              (id) =>
+                '<div>' +
+                name(id) +
+                '<small>' +
+                sets +
+                ' × ' +
+                plan.goal +
+                ' · ' +
+                tag(id) +
+                '</small></div>',
+            )
+            .join('') +
           '</div></details>'
         )
       }).join('') +
@@ -409,6 +427,7 @@ export function createCoach({
     pop(
       t('Önümüzdeki 7 gün', 'Next seven days'),
       summaryLine(plan, program) +
+        wellness.lightStatus() +
         weekList(plan, program, today()) +
         text(example) +
         pill('setup', t('Programı düzenle', 'Edit schedule'), 'Settings2'),
@@ -449,32 +468,6 @@ export function createCoach({
       'exercise-row',
       'data-id="' + id + '" data-from="' + origin + '"',
     )
-  }
-  const baseGroups = {
-    bench: 'chest',
-    row: 'back',
-    press: 'shoulders',
-    pull: 'back',
-    curl: 'arms',
-    extension: 'arms',
-    goblet: 'legs',
-    hips: 'glutes',
-    legs: 'legs',
-    hinge: 'legs',
-    calves: 'legs',
-    legcurl: 'legs',
-    push: 'chest',
-    wall: 'chest',
-    tap: 'core',
-    dog: 'core',
-    superman: 'back',
-    pike: 'shoulders',
-    squat: 'legs',
-    lunge: 'legs',
-    bridge: 'glutes',
-    sidestep: 'legs',
-    kicks: 'glutes',
-    toe: 'legs',
   }
   function matches(id) {
     const m = mine(id),
@@ -1068,6 +1061,7 @@ export function createCoach({
     'input',
     ({ target: el }) => {
       if (el.id.startsWith('bio-')) warn('')
+      if (el.form?.id === 'objective') wellness.refreshEstimate(draft.bio)
       if (el.id === 'find-exercise') {
         search = el.value
         results()
@@ -1119,12 +1113,7 @@ export function createCoach({
         break
       }
       case 'activate': {
-        if (
-          !sheet.querySelector('#adult').checked ||
-          draft.program.slots.length < 3 ||
-          draft.program.slots.length > 6
-        )
-          break
+        if (!isAdult() || draft.program.slots.length < 3 || draft.program.slots.length > 6) break
         const { plan, program, bio, registered } = draft
         const keep = unchanged()
         resetDay()

@@ -37,6 +37,7 @@ async function setup(t, respond = () => Response.json({}), config = env) {
   await once(server, 'listening')
   const api = async (path, body, cookie = '', headers = {}) => {
     const res = await fetch('http://127.0.0.1:' + server.address().port + '/api/auth/' + path, {
+      redirect: 'manual',
       method: body ? 'POST' : 'GET',
       headers: { 'Content-Type': 'application/json', origin, cookie, ...headers },
       ...(body ? { body: JSON.stringify(body) } : {}),
@@ -51,7 +52,7 @@ async function setup(t, respond = () => Response.json({}), config = env) {
     )
     return {
       status: res.status,
-      data: JSON.parse(text),
+      data: text ? JSON.parse(text) : null,
       cookie: set?.split(';')[0],
       cookies,
       headers: res.headers,
@@ -191,4 +192,75 @@ test('Provider errors are generic, missing users do not become a sign-in lookup'
   const result = await api('request', mail)
   assert.equal(result.status, 503)
   assert.deepEqual(result.data, { error: 'unavailable' })
+})
+
+const googleOnly = { ...env, AUTH_GOOGLE_ENABLED: '1', AUTH_EMAIL_ENABLED: '0', AUTH_SMS_ENABLED: '0' }
+const googleStart = { lang: 'tr', intent: 'register', adult: true }
+const googleAccount = {
+  id: 'example',
+  email: mail.value,
+  email_confirmed_at: 'confirmed',
+  identities: [{ provider: 'google', identity_data: { email: mail.value, email_verified: true } }],
+}
+const callback = 'callback?code=sample-authorization-code'
+test('Google OAuth is opt-in and exchanges the one-time PKCE code only for the original browser', async (t) => {
+  const { api, outbound } = await setup(t, () => success(googleAccount), googleOnly)
+  assert.equal((await api('status')).data.google, true)
+  assert.deepEqual((await api('status')).data.channels, [])
+  assert.equal((await api('google', { ...googleStart, adult: false })).status, 400)
+  assert.equal((await api('google', { ...googleStart, redirect: 'https://example.test/' })).status, 400)
+  assert.equal((await api('google', googleStart, '', { origin: 'https://example.test' })).status, 403)
+  const start = await api('google', googleStart)
+  assert.match(start.cookie, /^__Host-ascra-supabase-oauth=/)
+  assert.ok(start.cookies.some((x) => x.includes('HttpOnly; SameSite=Lax; Max-Age=300; Secure')))
+  const url = new URL(start.data.authorize)
+  assert.equal(url.origin, env.SUPABASE_URL)
+  assert.equal(url.pathname, '/auth/v1/authorize')
+  assert.equal(url.searchParams.get('provider'), 'google')
+  assert.equal(url.searchParams.get('redirect_to'), origin + '/api/auth/callback')
+  assert.equal(url.searchParams.get('code_challenge_method'), 's256')
+  assert.equal((await api(callback)).headers.get('location'), '/tr/account#google-error')
+  assert.equal(outbound.length, 0)
+  const result = await api(callback, null, start.cookie, {
+    'sec-fetch-site': 'cross-site',
+    'sec-fetch-dest': 'document',
+  })
+  assert.equal(result.status, 303)
+  assert.equal(result.headers.get('location'), '/tr/journal#setup')
+  assert.match(result.cookie, /^__Host-ascra-supabase-session=/)
+  assert.equal(outbound[0].url, env.SUPABASE_URL + '/auth/v1/token?grant_type=pkce')
+  assert.equal(outbound[0].body.auth_code, 'sample-authorization-code')
+  const { createHash } = await import('node:crypto')
+  assert.equal(
+    createHash('sha256').update(outbound[0].body.code_verifier).digest('base64url'),
+    url.searchParams.get('code_challenge'),
+  )
+  assert.equal((await api('status', null, result.cookie)).data.account.channel, 'google')
+  assert.equal((await api(callback, null, start.cookie)).headers.get('location'), '/tr/account#google-error')
+  assert.equal(outbound.length, 1)
+  await api('logout', {}, result.cookie)
+  assert.equal((await api('status', null, result.cookie)).data.account, null)
+})
+test('Google rejects cancelled, stale, disabled and unconfirmed flows without exposing details', async (t) => {
+  const { api, outbound, advance } = await setup(
+    t,
+    () => success({ ...googleAccount, identities: [] }),
+    googleOnly,
+  )
+  for (const path of ['callback?error=denied', callback + '&code=duplicate', callback]) {
+    const start = await api('google', { ...googleStart, intent: 'login', lang: 'en' })
+    const res = await api(path, null, start.cookie)
+    assert.equal(res.headers.get('location'), '/account#google-error')
+    assert.equal(res.cookie, undefined)
+  }
+  const pending = await api('google', googleStart)
+  advance(301000)
+  assert.equal(
+    (await api(callback, null, pending.cookie)).headers.get('location'),
+    '/tr/account#google-error',
+  )
+  assert.equal(outbound.length, 1)
+  const disabled = await setup(t)
+  assert.equal((await disabled.api('google', googleStart)).status, 503)
+  assert.equal(disabled.outbound.length, 0)
 })

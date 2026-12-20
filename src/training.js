@@ -14,7 +14,12 @@ export function routineFor(program, day, fallback = 'full') {
   const i = program.slots.indexOf(offset(program.start, day) % 7)
   return cycles[program.slots.length][i] ?? null
 }
-export const setCount = (program, day) => (program?.level === 'new' && day >= program.start ? 2 : 3)
+export function activeReview(program, day) {
+  const start = program?.review?.start
+  return start && day >= start && offset(start, day) < 7 ? program.review : null
+}
+export const setCount = (program, day) =>
+  (program?.level === 'new' && day >= program.start ? 2 : 3) - (activeReview(program, day)?.accepted ? 1 : 0)
 export function upgrade(book) {
   if (book.version === 1) Object.assign(book, { version: 2, program: null, decisions: [] })
 }
@@ -70,6 +75,7 @@ export function proposal(book, s, id, now, forDay = null) {
   const successful = (v) => v.sets.every((l) => l.reps >= s.goal)
   const short = (v) => v.sets.every((l) => l.reps < s.goal)
   if (successful(before) && successful(m)) {
+    if (activeReview(book.program, s.day)?.accepted) return { ...hold, reason: 'steady' }
     if (s.mode === 'home') {
       const reps = Math.min(...m.sets.concat(before.sets).map((l) => l.reps))
       return reps < 15 ? { kg: 0, reps: reps + 1, reason: 'rep' } : { kg: 0, reps: 15, reason: 'steady' }
@@ -105,6 +111,7 @@ export function forgetSource(book, day) {
   if (book.decisions) book.decisions = book.decisions.filter((x) => x.day !== day)
 }
 export function approved(book, id, day) {
+  if (activeReview(book.program, day)?.accepted) return null
   const item = book.decisions?.find((x) => x.id === id && x.accepted)
   if (!item || day <= item.day || offset(item.day, day) > 21) return null
   const previous = lastSession(book, id, day)

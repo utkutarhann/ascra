@@ -671,3 +671,17 @@
     font-size: 12px;
   }
 }
+
+#google-button {
+  background: #fafafa;
+  color: #161719;
+  font-weight: 600;
+  border-radius: 16px;
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+  gap: 9px;
+}
+#google-option .privacy {
+  margin: 14px 0 9px;
+}
