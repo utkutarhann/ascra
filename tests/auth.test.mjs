@@ -85,6 +85,9 @@ test('Reject cross-origin, malformed and unsupported requests before sending any
   for (const data of [
     { ...mail, adult: false },
     { ...sms, value: '+12025550147' },
+    { ...sms, value: '+491701234567' },
+    { ...sms, value: '5XX XXX 01 47' },
+    { ...sms, value: '+902121111111' },
     { ...sms, value: '+12345678901' },
     { ...sms, channel: 'other' },
     { ...sms, extra: 1 },
@@ -173,7 +176,7 @@ test('Resend throttle, replacement, five attempts and five minute expiry apply o
 test('Demo uses reserved identities only and never contacts Supabase', async (t) => {
   const { api, outbound, advance } = await setup(t, undefined, { AUTH_MODE: 'demo' })
   assert.equal((await api('request', sms)).status, 400)
-  const first = await api('request', { ...sms, value: '+1 202 555 0147' })
+  const first = await api('request', { ...sms, value: '5XX XXX 01 47' })
   assert.match(first.data.preview, /^\d{6}$/)
   const login = await api('verify', { code: first.data.preview }, first.cookie)
   assert.equal(login.status, 200)

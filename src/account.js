@@ -140,16 +140,16 @@ function entry() {
     button.setAttribute('aria-pressed', String(button.dataset.method === method))
   }
   $('#contact-label').textContent = sms
-    ? t('Cep telefonu', 'Mobile number')
+    ? t('Cep telefonu · Türkiye', 'Mobile number · Türkiye')
     : t('E-posta adresi', 'Email address')
-  $('#dial').hidden = !sms || demo
+  $('#dial').hidden = !sms
   field.type = sms ? 'tel' : 'email'
   field.inputMode = sms ? 'tel' : 'email'
   field.autocomplete = demo ? 'off' : sms ? 'tel-national' : 'email'
   field.maxLength = sms ? 22 : 254
   field.placeholder = sms ? '5XX XXX XX XX' : t('ornek@adres.com', 'name@example.com')
   field.readOnly = demo
-  field.value = demo ? (sms ? '+1 202 555 0147' : 'demo@example.test') : ''
+  field.value = demo ? (sms ? '5XX XXX 01 47' : 'demo@example.test') : ''
   $('#age-row').hidden = !register
   $('#age').required = register
   $('#age').checked = false
